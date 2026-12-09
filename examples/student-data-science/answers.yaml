@@ -1,0 +1,11 @@
+# Fictional example answers: python setup.py --answers examples/student-data-science/answers.yaml
+name: Sam Example
+timezone: Europe/Berlin
+week_start: monday
+mode: full
+profile: student
+tracks: [data-science]
+opus_enabled: false
+main_goal: Finish the term with every coursework submitted on time and one portfolio project.
+review_day: friday
+note_language: en

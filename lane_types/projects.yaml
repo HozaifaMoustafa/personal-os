@@ -1,0 +1,20 @@
+id: projects
+name: Projects
+shared: false
+purpose: Course and personal projects, with milestones and next steps.
+brief:
+  what: Course and personal projects, one block each, with a milestone and the next step.
+  need: Keep one next step per active project, and mark whether each project is graded course work.
+  by_when: Update after each work session.
+files:
+  - lane/projects/projects.md
+track_fields: [projects, tools]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Plan milestones, break work into next steps, review code and READMEs.
+    - Suggest project ideas from the track's level list.
+  not_yours:
+    - Writing graded course-project code where the course forbids it (check the course's AI policy).
+    - Pushing to remotes, opening PRs or publishing anything.
+  rules: [academic_integrity]

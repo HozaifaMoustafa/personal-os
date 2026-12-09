@@ -1,0 +1,106 @@
+# English interface strings and file briefs. This is the complete base locale:
+# other locales may translate any subset; missing keys fall back to English.
+partial: false
+dir: ltr
+language_name: English
+brief_what: What it is
+brief_need: What I need from you
+brief_when: By when
+inbox_heading: Inbox
+inbox_open: Open lines
+inbox_empty_hint: "(empty: HQ adds lines here)"
+track_heading: Track notes
+write_notes_in: Write notes in English.
+track_fields:
+  topics: Topic map (learning order)
+  projects: Example projects by level
+  tools: Recommended tools
+  interview_topics: Interview topics checklist
+  exam_topics: Exam topics checklist
+  role_keywords: Role keywords
+  weekly_questions: Field questions for the weekly review
+briefs:
+  lane_README:
+    what: "{{ lane.brief.what }}"
+    need: "{{ lane.brief.need }}"
+    when: "{{ lane.brief.by_when }}"
+  lane_admin_tasks:
+    what: Small admin tasks that do not belong to another lane.
+    need: "Add tasks with a due date, and tick them when done."
+    when: Any time. Review weekly.
+  lane_admin_timetable:
+    what: "Your weekly timetable (classes, work, fixed commitments) in {{ user.timezone }}."
+    need: "Fill it in once, and update it when the timetable changes."
+    when: At the start of each term.
+  lane_agent:
+    what: "The instructions for the {{ lane.name }} lane agent. HQ starts it for real work in this lane."
+    need: "Adjust Scope and \"Not yours\" if the lane's job changes. Change the model in `models.md`, not here."
+    when: "Only when the lane's job changes."
+  lane_courses_assignments:
+    what: "Every assignment with its deadline, status and grade."
+    need: "Add a row when an assignment is announced, and update the status when you submit."
+    when: The day each assignment is announced.
+  lane_courses_courses:
+    what: "One block per course: code, grading, and the course's AI policy."
+    need: "Copy the block for each course, and fill in **AI policy** before asking an agent for help with that course."
+    when: Week 1 of each term.
+  lane_inbox:
+    what: "Open work for the {{ lane.name }} lane. Only HQ adds lines here."
+    need: "Mark finished items with ` [done YYYY-MM-DD]`, or ask HQ to. Stale items (older than {{ stale_after_days }} days) need a decision."
+    when: Check it at the weekly review at the latest.
+  lane_projects_projects:
+    what: "Your course and personal projects, each with a milestone and one next step."
+    need: "Keep exactly one next step per active project, and say whether each one is graded course work."
+    when: After each work session.
+  lane_study_revision_plan:
+    what: Exam dates and the revision schedule leading up to them.
+    need: Add exam dates as soon as they are announced. The study agent proposes the schedule.
+    when: As soon as each exam date is known. Review weekly.
+  lane_study_weak_topics:
+    what: "Topics you are weak in, with evidence and the last time you practiced."
+    need: Add a topic when a quiz or assignment shows a gap.
+    when: "After each quiz, assignment or practice session."
+  lane_track:
+    what: "{{ track.name }} material pre-filled for the {{ lane.name }} lane, from `tracks/{{ track.id }}.yaml`."
+    need: "Tick items off, delete nothing, and add your own items under each heading."
+    when: Use it when planning each week.
+  plans_plan:
+    what: An approved plan for a big execution job.
+    need: Approve or edit it before the executing agent starts.
+    when: "{{ plan.by_when }}"
+  root_CLAUDE:
+    what: "The instructions for HQ, the main Claude Code chat that routes all work in this folder."
+    need: "Read it once. Edit the \"My notes for HQ\" section at the bottom whenever you want HQ to behave differently."
+    when: Before your first session.
+  root_Decision_Log:
+    what: "A numbered, append-only record of decisions that change a lane, a goal or a commitment."
+    need: "Nothing day to day. HQ appends an entry, and you can correct an entry by adding a new one."
+    when: Whenever a decision is made.
+  root_HANDOFF:
+    what: "The \"start here\" page. A new person or a fresh chat can read it and continue in minutes."
+    need: "Ask HQ to refresh it at the end of any session that changed goals, lanes or commitments."
+    when: At the end of each weekly review at the latest.
+  root_PROTOCOL:
+    what: The operating rules every chat and agent in this folder follows. This is the authoritative version.
+    need: "Read it once. If you change a rule, log the change in `Decision_Log.md`."
+    when: Before your first session.
+  root_Weekly_Log:
+    what: "One entry per week: the goal, what actually happened, the review and the adjustment, plus loop metrics."
+    need: "Set up to 3 outcomes at the start of the week, and run `/weekly` on {{ user.review_day }}."
+    when: "Every {{ user.review_day }}."
+  root_models:
+    what: The single editable table of which Claude model runs which kind of work.
+    need: "Change a row if you want different behaviour, then log the change in `Decision_Log.md`."
+    when: Any time. HQ re-reads it before every lane hand-off.
+  root_plans_README:
+    what: "Approved plans for big execution jobs (Opus plans, Sonnet executes)."
+    need: "Approve each plan before an agent runs it. Name: `YYYY-MM-DD_<lane>_<topic>.md`."
+    when: Only for big jobs.
+  root_to_delete_README:
+    what: Files that someone decided are unwanted. Nothing here is deleted automatically.
+    need: Look through it and delete files by hand when you are sure.
+    when: "At the monthly `/system-review`."
+  archive:
+    what: "Finished inbox lines for the {{ lane }} lane, {{ month }}."
+    need: Nothing. This is a record. Search it when you need history.
+    when: No deadline.

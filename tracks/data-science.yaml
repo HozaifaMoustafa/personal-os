@@ -1,0 +1,48 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: data-science
+name: Data Science
+topics:  # learning order
+  - name: Python for data (pandas, NumPy)
+    stage: 1
+  - name: SQL and relational data
+    stage: 1
+  - name: Probability and statistics
+    stage: 2
+  - name: Data cleaning and exploratory analysis
+    stage: 2
+  - name: Visualization and communication
+    stage: 2
+  - name: Supervised learning (regression, classification)
+    stage: 3
+  - name: Model evaluation and validation
+    stage: 3
+  - name: Experiment design and A/B testing
+    stage: 4
+  - name: Unsupervised learning and feature engineering
+    stage: 4
+projects:
+  beginner:
+    - Exploratory analysis of a public dataset with a written summary
+    - Cleaned dataset plus a reproducible notebook
+  intermediate:
+    - Classification model with a proper validation split and an error analysis
+    - Dashboard that answers three concrete questions
+  advanced:
+    - End-to-end project from raw data to a deployed model with monitoring notes
+    - Simulated A/B test analysis with power calculation
+tools: [Python, pandas, NumPy, scikit-learn, Jupyter, SQL, matplotlib, Git]
+interview_topics:
+  - Bias-variance trade-off
+  - Choosing evaluation metrics for imbalanced data
+  - SQL joins, window functions and aggregation
+  - Explaining a past project end to end
+  - Hypothesis testing and p-values
+exam_topics:
+  - Probability distributions
+  - Linear and logistic regression
+  - Cross-validation
+  - Descriptive statistics
+role_keywords: [data scientist, data analyst, machine learning, statistics, experimentation]
+weekly_questions:
+  - Which dataset or notebook did you actually finish this week?
+  - Which statistics concept would you struggle to explain out loud?

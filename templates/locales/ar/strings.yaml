@@ -1,0 +1,21 @@
+# Arabic interface strings: PARTIAL. Labels and headings are translated; file briefs
+# and lane files fall back to English (templates/locales/en/strings.yaml). Finish in Phase 6.
+partial: true
+dir: rtl
+language_name: العربية
+brief_what: ما هذا الملف
+brief_need: ما أحتاجه منك
+brief_when: متى
+inbox_heading: صندوق الوارد
+inbox_open: البنود المفتوحة
+inbox_empty_hint: "(فارغ: يضيف المقر البنود هنا)"
+track_heading: ملاحظات المسار
+write_notes_in: اكتب الملاحظات باللغة العربية. أبقِ التواريخ وأسماء المسارات وصيغة سطر الوارد بالإنجليزية.
+track_fields:
+  topics: خريطة المواضيع (بترتيب التعلم)
+  projects: أمثلة مشاريع حسب المستوى
+  tools: الأدوات المقترحة
+  interview_topics: قائمة مواضيع المقابلات
+  exam_topics: قائمة مواضيع الامتحانات
+  role_keywords: كلمات مفتاحية للوظائف
+  weekly_questions: أسئلة المجال للمراجعة الأسبوعية

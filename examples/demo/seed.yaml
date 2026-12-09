@@ -1,0 +1,91 @@
+# Fictional seed data for demo mode. Dates are relative to the day you run it.
+goals:
+  - Submit the Databases coursework 2 draft
+  - Two revision sessions on hypothesis testing
+  - Fill the AI policy for every course
+inbox:
+  - lane: courses
+    days_ago: 2
+    from: hq
+    what: Databases CW2 (normalisation report) due in 9 days. Outline the sections.
+  - lane: courses
+    days_ago: 20
+    from: user
+    what: Fill the AI policy field for Statistics 2 (check the course page)
+  - lane: courses
+    days_ago: 6
+    from: study
+    what: Ask the lab tutor whether CW2 allows a diagram tool
+    done_days_ago: 1
+  - lane: study
+    days_ago: 4
+    from: courses
+    what: Weak topic from quiz 3, hypothesis testing (one-sided vs two-sided)
+  - lane: study
+    days_ago: 1
+    from: hq
+    what: Add the Statistics 2 midterm date to the revision plan once announced
+  - lane: admin
+    days_ago: 16
+    from: user
+    what: Renew the library card before the exam period
+weeks:
+  - weeks_ago: 3
+    goals: [Set up the course list, Finish lab 2]
+    happened: [Course list done, Lab 2 done late]
+    review: [Lab 2 slipped because the lab sheet was found late]
+    adjust: [Check course pages on Monday mornings]
+    planned: 2
+    done: 2
+    carried_over: 0
+    oldest_open_days: 3
+    overdue_touchpoints: 0
+  - weeks_ago: 2
+    goals: [Quiz 3 prep, Start CW2, Weekly review on time]
+    happened: [Quiz 3 taken, CW2 not started]
+    review: [CW2 stuck because the spec was unclear, so it was asked on the forum]
+    adjust: [Move CW2 to first thing Tuesday]
+    planned: 3
+    done: 1
+    carried_over: 2
+    oldest_open_days: 8
+    overdue_touchpoints: 0
+  - weeks_ago: 1
+    goals: [CW2 outline, Hypothesis testing practice, Library card]
+    happened: [CW2 outline half done, Two practice sets done]
+    review: [Library card ignored again, and it is now stale]
+    adjust: [Do the small admin item first on Monday]
+    planned: 3
+    done: 2
+    carried_over: 1
+    oldest_open_days: 14
+    overdue_touchpoints: 0
+decisions:
+  - days_ago: 12
+    title: Revision moves to two short sessions a week
+    decision: Replace one long Sunday session with Tuesday and Thursday 45-minute sessions.
+    why: The Sunday session was skipped 3 weeks in a row (CONFIRMED in Weekly_Log).
+files:
+  - path: lanes/courses/courses.md
+    content: |
+      > **{{ t.brief_what }}:** One block per course: code, grading, and the course's AI policy.
+      > **{{ t.brief_need }}:** Fill in **AI policy** for Statistics 2 (it is empty on purpose in the demo).
+      > **{{ t.brief_when }}:** Before asking for help with Statistics 2.
+
+      # Courses (fictional demo data)
+
+      ## Course: Databases
+      - Code: DB-201
+      - Term: Autumn
+      - Grading: 40% coursework (CW1, CW2), 60% exam
+      - **AI policy:** allowed with disclosure, for explanations and feedback only, not for writing submitted text (source: course handbook, section 4)
+      - Where submissions go: course portal
+      - Notes: CW2 is a normalisation report
+
+      ## Course: Statistics 2
+      - Code: ST-202
+      - Term: Autumn
+      - Grading: 30% quizzes, 70% exam
+      - **AI policy:** (EMPTY: write "allowed", "allowed with disclosure", "not allowed", or paste the rule, plus a link to the source)
+      - Where submissions go: course portal
+      - Notes: quiz 3 showed a gap in hypothesis testing

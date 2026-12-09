@@ -1,0 +1,19 @@
+id: admin
+name: Admin
+shared: false
+purpose: Timetable, small tasks, forms and life admin.
+brief:
+  what: Your timetable and the small tasks that do not belong in another lane.
+  need: Keep the timetable current, and add tasks with a due date.
+  by_when: At the start of each week.
+files:
+  - lane/admin/timetable.md
+  - lane/admin/tasks.md
+track_fields: []
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Keep timetable.md and tasks.md tidy, and list tasks due this week.
+  not_yours:
+    - Anything with a course, exam, project or application in it (route it to that lane).
+  rules: []

@@ -1,0 +1,1 @@
+- **Citation accuracy:** never invent a reference. Every citation must come from a source the user provided, or a DOI or URL that can be checked. Mark each one CONFIRMED or MISSING, and list the ones you could not verify instead of filling the gaps.

@@ -1,0 +1,4 @@
+# LF line endings everywhere, on every OS.
+* text=auto eol=lf
+*.png binary
+*.gif binary

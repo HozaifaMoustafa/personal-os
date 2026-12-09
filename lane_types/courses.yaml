@@ -1,0 +1,22 @@
+id: courses
+name: Courses & Assignments
+shared: false
+purpose: Deadlines, submissions, grades and each course's AI policy.
+brief:
+  what: Your courses, assignments, deadlines, submissions and grades. One block per course, each with its AI policy.
+  need: Add each course once, and fill in its AI policy field before asking the agent for help.
+  by_when: At the start of term, then whenever a new assignment is announced.
+files:
+  - lane/courses/courses.md
+  - lane/courses/assignments.md
+track_fields: [topics, exam_topics]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Keep courses.md and assignments.md current (deadlines, status, grades).
+    - Explain concepts, quiz the user, review drafts and suggest structure.
+    - Flag deadlines in the next 14 days.
+  not_yours:
+    - Producing work meant to be submitted as the user's own where the course forbids it.
+    - Revision schedules (study lane), personal projects (projects lane), timetable (admin lane).
+  rules: [academic_integrity]

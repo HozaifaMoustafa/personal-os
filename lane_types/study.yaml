@@ -1,0 +1,21 @@
+id: study
+name: Study Plan & Exams
+shared: false
+purpose: Revision schedule, exam dates and weak topics.
+brief:
+  what: Your revision schedule, exam dates and the list of weak topics to work on.
+  need: Add exam dates, and mark a topic weak when a quiz or assignment goes badly.
+  by_when: Review every week; exam dates as soon as they are announced.
+files:
+  - lane/study/revision_plan.md
+  - lane/study/weak_topics.md
+track_fields: [topics, exam_topics]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Build and adjust the revision plan from exam dates and weak topics.
+    - Quiz the user on weak topics and record the results.
+  not_yours:
+    - Assignment deadlines and grades (courses lane).
+    - Writing answers for graded work.
+  rules: [academic_integrity]

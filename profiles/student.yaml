@@ -1,0 +1,12 @@
+# Profile: who the user is. Schema: schemas/profile.yaml (Phase 2).
+id: student
+name: Student
+description: Bachelor's or master's student in a computer science field juggling courses, exams and projects.
+lanes: [courses, study, projects, admin]
+lite_lanes: [courses, study, admin]
+shared_lane_views:
+  opportunities: internships
+weekly_prompts:
+  - Which deadline in the next 14 days is least prepared, and what is the first step?
+  - Which topic did you avoid this week, and why?
+  - Did any course AI policy stop you from asking for help? Is the field filled in for every course?

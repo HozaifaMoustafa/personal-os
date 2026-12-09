@@ -1,0 +1,11 @@
+# Fictional answers for `python setup.py --demo`. Nobody here is real.
+name: Alex Demo
+timezone: UTC
+week_start: monday
+mode: lite
+profile: student
+tracks: [data-science]
+main_goal: Pass Statistics 2 and Databases this term without an all-nighter.
+review_day: friday
+note_language: en
+stale_after_days: 14
