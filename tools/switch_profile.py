@@ -10,11 +10,12 @@ What --apply does, and nothing else:
 2. For every lane the new profile does not have, moves its open inbox lines into the
    target lane's inbox, and its archive lines into the target lane's archive (same month).
    Targets come from `migrate_from` in profiles/<new>.yaml (first lane that exists wins).
-3. Moves the old lane's folder, inbox folder and agent file to `_to_delete/` (never deletes)
-   and adds an inbox line asking the user to review what was moved.
+3. Moves the old lane's folder to `lanes/_archived/<lane>/` (gitignored), with its emptied inbox
+   folder in `_inbox/` and its agent file as `_agent.md`, and adds a "Review ..." inbox line.
+   Nothing is deleted. `_to_delete/` stays reserved for files someone thinks are unwanted.
 4. Shared lanes stay. If a shared lane's view changes (e.g. Opportunities: internships ->
-   full-time), files of the old view move to `_to_delete/`, with a review line for the lane
-   that now owns those records, so there is still exactly one application tracker.
+   full-time), files of the old view move to `lanes/_archived/<lane>/`, with a review line for
+   the lane that now owns those records, so there is still exactly one application tracker.
 5. Updates personal-os.yaml and CLAUDE.md's lanes table, and logs a Decision Log entry.
 Every inbox line that existed before exists afterwards, in an active inbox or archive.
 """
@@ -114,10 +115,10 @@ def format_plan(plan: dict) -> str:
         how = "migrate_from rule" if m["rule"] else "no rule, fallback"
         out.append(f"- {m['lane']} -> {m['target']} ({how}): {len(m['open_lines'])} open line(s), "
                    f"{n_arch} archived line(s); {len(m['lane_files'])} lane file(s) and the agent file "
-                   f"move to _to_delete/")
+                   f"move to lanes/_archived/{m['lane']}/")
     for v in plan["view_changes"]:
         out.append(f"- {v['lane']}: view {v['from']} -> {v['to']}; "
-                   + (f"{', '.join(v['files'])} move to _to_delete/ (review line for {v['review_lane']})"
+                   + (f"{', '.join(v['files'])} move to lanes/_archived/{v['lane']}/ (review line for {v['review_lane']})"
                       if v["files"] else "no files to move"))
     if not plan["moves"] and not plan["view_changes"]:
         out.append("- no lanes to migrate")
@@ -125,11 +126,15 @@ def format_plan(plan: dict) -> str:
     return "\n".join(out)
 
 
-def _move(root: Path, rel: str) -> str | None:
+ARCHIVED = "lanes/_archived"
+
+
+def _move(root: Path, rel: str, dest_rel: str) -> str | None:
+    """Move a file or folder inside the workspace (a rename, never a delete)."""
     src = root / rel
     if not src.exists():
         return None
-    dest = root / "_to_delete" / rel
+    dest = root / dest_rel
     if dest.exists():
         dest = dest.with_name(f"{dest.name}-{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -159,27 +164,29 @@ def apply_plan(plan: dict, today: dt.date) -> list[str]:
         for month, lines in m["archive_lines"].items():
             arch = root / "inboxes" / m["target"] / "archive" / month
             _append_lines(arch, lines, mark, inbox_status.archive_header(root, m["target"], Path(month).stem))
-        moved = [x for x in (_move(root, f"lanes/{m['lane']}"), _move(root, f"inboxes/{m['lane']}"),
-                             _move(root, f".claude/agents/{m['lane']}.md")) if x]
+        arch = f"{ARCHIVED}/{m['lane']}"
+        moved = [x for x in (_move(root, f"lanes/{m['lane']}", arch),
+                             _move(root, f"inboxes/{m['lane']}", f"{arch}/_inbox"),
+                             _move(root, f".claude/agents/{m['lane']}.md", f"{arch}/_agent.md")) if x]
         if m["lane_files"]:
             _common.append_text(target_inbox, _common.inbox_line(
                 today, "hq", f"Review {len(m['lane_files'])} file(s) from the old {m['lane']} lane in "
-                             f"_to_delete/lanes/{m['lane']}/ and move anything you want to keep") + "\n")
+                             f"{arch}/ and copy anything you still use into a lane") + "\n")
         done.append(f"{m['lane']} -> {m['target']}: moved {len(m['open_lines'])} open line(s); "
-                    f"to _to_delete: {', '.join(moved)}")
+                    f"archived: {', '.join(moved)}")
     for v in plan["view_changes"]:
-        moved = [x for x in (_move(root, f) for f in v["files"]) if x]
+        moved = [x for x in (_move(root, f, f"{ARCHIVED}/{v['lane']}/{Path(f).name}") for f in v["files"]) if x]
         if moved:
             _common.append_text(root / "inboxes" / v["review_lane"] / "inbox.md", _common.inbox_line(
                 today, "hq", f"Review {', '.join(moved)} (old {v['from']} view) and copy any open "
                              f"records into this lane") + "\n")
-            done.append(f"{v['lane']}: view {v['from']} -> {v['to']}; to _to_delete: {', '.join(moved)}")
+            done.append(f"{v['lane']}: view {v['from']} -> {v['to']}; archived: {', '.join(moved)}")
     detail = "; ".join(f"{m['lane']} -> {m['target']}" for m in plan["moves"]) or "no lanes migrated"
     setup_mod.append_decision(
         setup_mod.Writer(root, False), today, f"Profile switched: {plan['from']} → {plan['to']}",
         f"Lanes now: {', '.join(plan['new_lanes'])}. Migrated: {detail}.",
         "Requested with /switch-profile. Open inbox lines and archives were moved; old lane files went to "
-        "_to_delete/ for review. Nothing was deleted.", plan["new"]["name"])
+        "lanes/_archived/ for review. Nothing was deleted.", plan["new"]["name"])
     return done
 
 

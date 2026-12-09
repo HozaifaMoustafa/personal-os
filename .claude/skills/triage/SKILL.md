@@ -15,7 +15,7 @@ The anxiety in FOMO comes from not having decided what to skip. The job here is 
 1. **Sweep:** run `python tools/radar.py --sweep`. Items past their deadline with no decision move to `triage/missed.md`. Say so neutrally ("the deadline passed before a decision; it is recorded, nothing to do"). Never use guilt language.
 2. **Revisits:** parked items due for a second look (radar "Parked items due for a second look") join this triage round.
 3. **Load context:** `python tools/triage.py fit` (main goal + fit questions, at most 3 per profile and per track) and `python tools/triage.py status` (active commitments vs the cap).
-4. **Batches of up to 5 items**, oldest deadline first (`python tools/triage.py list`). For each item, propose exactly one verdict with a one-line reason:
+4. **Batches of up to 5 items**, oldest deadline first: `python tools/triage.py list --batch` numbers them 1-5, so the user can answer by number ("drop 2, park 4 until January"), which works well when dictating. Ids also work, as any unique prefix of 3 or more characters. Trade-off targets (`--tradeoff`) are always ids from the cap message. For each item, propose exactly one verdict with a one-line reason:
    - **DO**: route it to a lane inbox (handoff format). Counts as an active commitment.
    - **SCHEDULE**: put it on this week's plan in `Weekly_Log.md` and in a lane inbox. Counts as an active commitment. If the Calendar connector is on, also propose a calendar block with `/calendar-plan` (drafts only).
    - **PARK**: `triage/parked.md` with a revisit date.

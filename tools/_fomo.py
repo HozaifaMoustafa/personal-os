@@ -42,6 +42,15 @@ MONTHS = {m: i for i, m in enumerate(
 MONTHS.update({m[:3]: i for m, i in list(MONTHS.items())})
 MONTHS["sept"] = 9
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+LATIN_RE = re.compile(r"[A-Za-z]")
+
+
+def needs_date_hint(text: str) -> bool:
+    """Date phrases are read in English only; mostly non-Latin text (e.g. Arabic) gets a hint."""
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum(1 for c in letters if LATIN_RE.match(c)) < len(letters) / 2
+
+
 NEUTRAL_MISSED_NOTE = "The deadline passed before a decision was made. Nothing to do; it is recorded so the weekly review can count it."
 
 
@@ -50,7 +59,7 @@ class FomoError(Exception):
 
 
 # ----------------------------------------------------------------- dates
-def parse_when(text: str, today: dt.date) -> dt.date | None:
+def parse_when(text: str, today: dt.date, week_start: str = "monday") -> dt.date | None:
     """Forgiving date parser for typed or dictated text. Returns None if nothing is recognised."""
     s = re.sub(r"[,.]", " ", text.lower()).strip()
     s = re.sub(r"\b(the|of|on|this|coming)\b", " ", s)
@@ -77,10 +86,12 @@ def parse_when(text: str, today: dt.date) -> dt.date | None:
         return today + dt.timedelta(days=days)
     m = re.search(r"\b(next )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", s)
     if m:
-        ahead = (WEEKDAYS.index(m.group(2)) - today.weekday()) % 7 or 7  # "friday": the coming one
-        if m.group(1) and ahead < 7:
-            ahead += 7  # "next friday": the one in the following week (the capture output shows the date)
-        return today + dt.timedelta(days=ahead)
+        target = WEEKDAYS.index(m.group(2))
+        if m.group(1):  # "next friday": that weekday in the following week, where weeks begin on week_start
+            start, _ = week_bounds(today, week_start)
+            next_start = start + dt.timedelta(days=7)
+            return next_start + dt.timedelta(days=(target - next_start.weekday()) % 7)
+        return today + dt.timedelta(days=(target - today.weekday()) % 7 or 7)  # "friday": the coming one
     month_names = "|".join(sorted(MONTHS, key=len, reverse=True))
     m = re.search(rf"\b(\d{{1,2}}) ({month_names})\b(?: (\d{{4}}))?", s) or None
     if m:
@@ -115,7 +126,20 @@ def _date_word(word: str) -> bool:
 DUE_PHRASE_RE = re.compile(r"\b(?:due|by|deadline(?: is)?|before|until|closes?(?: on)?)\s+(.+)$", re.I)
 
 
-def split_dictated(text: str, today: dt.date) -> tuple[str, dt.date | None, str | None]:
+def ambiguity_note(text: str, today: dt.date, week_start: str = "monday") -> str | None:
+    """'next friday' is ambiguous: say which date was used and what the other reading would be."""
+    m = re.search(r"\bnext (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", text, re.I)
+    if not m:
+        return None
+    day = m.group(1).lower()
+    used = parse_when(f"next {day}", today, week_start)
+    other = parse_when(day, today, week_start)
+    if used == other:
+        return None
+    return f"understood {used.isoformat()}; 'this {day}' would be {other.isoformat()}"
+
+
+def split_dictated(text: str, today: dt.date, week_start: str = "monday") -> tuple[str, dt.date | None, str | None]:
     """Clean dictated text, and pull out a trailing deadline phrase and a URL if present."""
     t = re.sub(r"\s+", " ", text.replace("’", "'")).strip()
     while True:  # dictation fillers at the start ("um, so, okay ...")
@@ -135,7 +159,7 @@ def split_dictated(text: str, today: dt.date) -> tuple[str, dt.date | None, str 
     due = None
     m = DUE_PHRASE_RE.search(t)
     if m:
-        due = parse_when(m.group(1), today)
+        due = parse_when(m.group(1), today, week_start)
         if due:
             before = t[: m.start()].strip(" -,;")
             if before:
@@ -143,7 +167,7 @@ def split_dictated(text: str, today: dt.date) -> tuple[str, dt.date | None, str 
             else:  # "deadline 24 December for the scholarship essay": keep what follows the date
                 words = m.group(1).split(" ")
                 for j in range(1, len(words) + 1):
-                    if parse_when(" ".join(words[:j]), today) == due:
+                    if parse_when(" ".join(words[:j]), today, week_start) == due:
                         rest = words[j:]
                         while rest and rest[0].lower() in ("for", "the", "-", ":", "to"):
                             rest = rest[1:]
@@ -152,11 +176,11 @@ def split_dictated(text: str, today: dt.date) -> tuple[str, dt.date | None, str 
     if due is None:  # a date said at the end: "... is next thursday", "... on 14 January"
         words = t.split(" ")
         k = next((k for k in range(1, min(3, len(words) - 1) + 1)
-                  if parse_when(" ".join(words[-k:]), today)), 0)
+                  if parse_when(" ".join(words[-k:]), today, week_start)), 0)
         if k:
             while k < len(words) - 1 and _date_word(words[-k - 1]):
                 k += 1  # grow over connectors and date words only ("on", "next", "14", "january")
-            due = parse_when(" ".join(words[-k:]), today)
+            due = parse_when(" ".join(words[-k:]), today, week_start)
             t = " ".join(words[:-k]).strip(" -,;")
     t = t.replace("[", "(").replace("]", ")")  # brackets are reserved for markers
     if t:

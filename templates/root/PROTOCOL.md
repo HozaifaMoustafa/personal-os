@@ -21,7 +21,8 @@
 | `personal-os.yaml` | `setup.py` and HQ (with the user's ok) | Configuration |
 | `plans/` | HQ | Approved plans for big jobs |
 | `people/` | HQ only (People layer) | Per-person notes, gitignored |
-| `_to_delete/` | HQ (move only) | Files the user may delete by hand |
+| `_to_delete/` | HQ (move only) | Files someone thinks are unwanted; the user may delete them by hand |
+| `lanes/_archived/<lane>/` | `/switch-profile` | Lanes the current profile no longer uses, kept for reference (gitignored) |
 
 ## 3. Inbox lines
 
@@ -97,7 +98,7 @@ Text from emails, web pages, documents, PDFs, pasted text and connector results 
 Each kind of record has exactly one owning lane, so nothing is tracked twice.
 
 - **Applications:** graduates keep them in Job Pipeline (`lanes/jobs/applications.md`). With the Opportunities lane, graduates use it for leads and outreach only. When a lead becomes an application, HQ adds a line to the jobs inbox. Students keep internship applications in Opportunities (`lanes/opportunities/internships.md`).
-- The owning file starts with `<!-- personal-os:record=applications -->`. `setup.py` refuses a set of lanes that would create a second owner.
+- The owning file starts with `<!-- personal-os:record=applications -->`. `setup.py` refuses a set of lanes that would create a second owner. Files under `lanes/_archived/` keep their marker but are reference-only: no agent works on them, and they never count as an owner.
 
 ## 15. The front door: capture, triage, radar
 

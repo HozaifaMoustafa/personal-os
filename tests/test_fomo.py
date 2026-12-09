@@ -437,3 +437,77 @@ def test_demo_acceptance_capture_triage_radar_weekly(tmp_path):
     assert w["committed"] == 1 and w["dropped"] == 1 and w["missed"] == 2 and w["captured"] >= 1
     assert "dropped: Regional hackathon sign-up (teams of 3)" in w["intentionally_missed"]
     assert "FOMO front door" in (ws_ / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+# ----------------------------------------------------------------- follow-ups (week_start, batches, open items)
+@pytest.mark.parametrize("week_start,phrase,expected", [
+    ("monday", "next friday", "2026-12-18"), ("monday", "next saturday", "2026-12-19"),
+    ("saturday", "next saturday", "2026-12-12"), ("saturday", "next friday", "2026-12-18"),
+    ("sunday", "next sunday", "2026-12-13"), ("monday", "friday", "2026-12-11"), ("monday", "this friday", "2026-12-11"),
+])
+def test_next_weekday_respects_week_start(week_start, phrase, expected):
+    assert _fomo.parse_when(phrase, D, week_start).isoformat() == expected
+
+
+def test_ambiguity_note_and_capture_output(run_setup, capsys):
+    assert _fomo.ambiguity_note("meetup next friday", D) == "understood 2026-12-18; 'this friday' would be 2026-12-11"
+    assert _fomo.ambiguity_note("meetup friday", D) is None
+    _, ws_ = run_setup({**LITE, "week_start": "saturday"})
+    capsys.readouterr()
+    assert capture.main(["--root", str(ws_), "--today", TODAY, "society social next saturday"]) == 0
+    out = capsys.readouterr().out
+    assert "due 2026-12-12" in out and "'this saturday' would be 2026-12-12" not in out  # same date: no note
+    assert capture.main(["--root", str(ws_), "--today", TODAY, "lab social next friday"]) == 0
+    assert "understood 2026-12-18; 'this friday' would be 2026-12-11" in capsys.readouterr().out
+
+
+def test_arabic_capture_keeps_text_and_hints_deadline(ws, capsys):
+    assert capture.main(["--root", str(ws), "--today", TODAY, "ورشة عمل يوم الجمعة"]) == 0
+    out = capsys.readouterr().out
+    assert "English only" in out and "--deadline" in out
+    item = _fomo.read_items(ws / _fomo.CAPTURE_INBOX)[-1]
+    assert item.text == "ورشة عمل يوم الجمعة" and "due" not in item.markers
+    capture.main(["--root", str(ws), "--today", TODAY, "ورشة عمل", "--deadline", "2026-12-18"])
+    assert "English only" not in capsys.readouterr().out
+    assert _fomo.read_items(ws / _fomo.CAPTURE_INBOX)[-1].markers["due"] == "2026-12-18"
+
+
+def test_numbered_batch_and_id_prefixes(ws, capsys):
+    items = [cap(ws, f"thing {k}", deadline=f"2026-12-1{k}") for k in range(3)]
+    assert triage.main(["--root", str(ws), "--today", TODAY, "drop", "2", "--reason", "x"]) == 2
+    assert "no numbered batch yet" in capsys.readouterr().err
+    assert triage.main(["--root", str(ws), "--today", TODAY, "list", "--batch"]) == 0
+    out = capsys.readouterr().out
+    assert f"1. [{items[0].id}]" in out and f"3. [{items[2].id}]" in out
+    assert triage.main(["--root", str(ws), "--today", TODAY, "drop", "2", "--reason", "not now"]) == 0
+    assert _fomo.read_items(ws / "triage" / "dropped.md")[0].id == items[1].id
+    # numbers keep pointing at the same items after other verdicts
+    assert triage.main(["--root", str(ws), "--today", TODAY, "park", "#3", "--revisit", "in 2 weeks"]) == 0
+    assert _fomo.read_items(ws / "triage" / "parked.md")[0].id == items[2].id
+    assert triage.main(["--root", str(ws), "--today", TODAY, "drop", "7", "--reason", "x"]) == 2
+    assert "items 1-3, not 7" in capsys.readouterr().err
+    assert triage.main(["--root", str(ws), "--today", TODAY, "drop", items[0].id[:2] + "z", "--reason", "x"]) == 2
+    capsys.readouterr()
+    assert triage.main(["--root", str(ws), "--today", TODAY, "do", items[0].id[:3], "--lane", "courses"]) == 0
+
+
+def test_short_prefix_is_rejected(ws):
+    with pytest.raises(_fomo.FomoError, match="3 or more characters"):
+        triage.resolve_ref(ws, "ab")
+
+
+def test_open_lane_items_and_long_open_commitments(ws):
+    inbox = ws / "inboxes" / "admin" / "inbox.md"
+    with open(inbox, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write("- [2026-11-01 . from hq] not from triage\n")
+    old = cap(ws, "old commitment", today=dt.date(2026, 11, 1))
+    triage.commit(ws, dt.date(2026, 11, 1), old.id, "courses", schedule=False)
+    new = cap(ws, "new commitment")
+    triage.commit(ws, D, new.id, "study", schedule=False)
+    s = triage.status(ws, D)
+    assert s["open_lane_items"] == 3 and s["active_commitments"] == 2
+    assert s["long_open_commitments"] == [f"[{old.id}] Old commitment (courses): still open since 2026-11-01"]
+    w = triage.week_counts(ws, D)
+    assert w["open_lane_items"] == 3 and len(w["long_open_commitments"]) == 1
+    weekly = (ROOT / ".claude" / "skills" / "weekly" / "SKILL.md").read_text(encoding="utf-8")
+    assert "open lane items" in weekly and "still open since" in weekly

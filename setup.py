@@ -738,10 +738,10 @@ def gitignore_body(a: dict) -> str:
     if a["personal_data_in_git"]:
         return ("# You chose to version your notes: keep this repository PRIVATE.\n"
                 "# people/ and machine-specific settings stay ignored whatever you choose.\n"
-                "people/*\n!people/_TEMPLATES/\n.claude/settings.local.json")
+                "people/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/")
     return ("# Your notes, logs and inboxes stay on this computer by default.\n"
             "# To version them, use a PRIVATE repo and set personal_data_in_git: true in personal-os.yaml,\n"
-            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/\n.claude/settings.local.json")
+            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/")
 
 
 def append_decision(w: Writer, today: dt.date, title: str, decision: str, why: str, owner: str) -> None:

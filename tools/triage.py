@@ -54,8 +54,30 @@ def header(kind: str) -> str:
 
 
 # ----------------------------------------------------------------- lookups
+BATCH_FILE = "triage/current_batch.json"
+LONG_OPEN_DAYS = 21
+
+
+def resolve_ref(root: Path, ref: str) -> str:
+    """'2' or '#2' means item 2 of the current numbered batch (triage.py list --batch); otherwise an id."""
+    r = str(ref).strip().lstrip("#")
+    if r.isdigit() and len(r) <= 2:
+        path = root / BATCH_FILE
+        if not path.exists():
+            raise _fomo.FomoError("no numbered batch yet: run `triage.py list --batch` first")
+        numbered = json.loads(_common.read_text(path))["items"]
+        n = int(r)
+        if not 1 <= n <= len(numbered):
+            raise _fomo.FomoError(f"the current batch has items 1-{len(numbered)}, not {n}")
+        return numbered[n - 1]
+    if len(r) < 3:
+        raise _fomo.FomoError(f"'{r}' is too short: use 3 or more characters of the id, or a batch number")
+    return r
+
+
 def find(root: Path, item_id: str, places: tuple[str, ...]) -> tuple[Path, _fomo.Item]:
-    """Find an item by id (or unique id prefix) in the given places: capture, parked, lanes."""
+    """Find an item by batch number, id, or unique id prefix (3+ characters)."""
+    item_id = resolve_ref(root, item_id)
     paths: list[Path] = []
     if "capture" in places:
         paths.append(root / _fomo.CAPTURE_INBOX)
@@ -300,13 +322,31 @@ def week_counts(root: Path, day: dt.date) -> dict:
                     counts["commitments_done"] += 1
     return {"week_start": start.isoformat(), "week_end": end.isoformat(), **counts,
             "intentionally_missed": letting_go,
-            "active_commitments": len(_fomo.active_commitments(root)), "cap": s["cap"]}
+            "active_commitments": len(_fomo.active_commitments(root)), "cap": s["cap"],
+            "open_lane_items": open_lane_items(root),
+            "long_open_commitments": long_open(root, day)}
+
+
+def open_lane_items(root: Path) -> int:
+    """All open lane-inbox lines, whatever their source. Informational only: the cap counts triaged ones."""
+    return sum(1 for f in _fomo.lane_inbox_files(root) for it in _fomo.read_items(f) if not it.done)
+
+
+def long_open(root: Path, today: dt.date, days: int = LONG_OPEN_DAYS) -> list[str]:
+    """Commitments open for more than `days` days: 'still open since ...'."""
+    out = []
+    for lane, it in _fomo.active_commitments(root):
+        if (today - it.date).days > days:
+            out.append(f"[{it.id}] {it.text} ({lane}): still open since {it.date.isoformat()}")
+    return sorted(out, key=lambda s: s.split("since ")[1])
 
 
 def status(root: Path, today: dt.date) -> dict:
     s = _fomo.settings(root)
     parked = _fomo.read_items(root / _fomo.STATE_FILES["parked"])
     return {
+        "open_lane_items": open_lane_items(root),
+        "long_open_commitments": long_open(root, today),
         "undecided": len(_fomo.read_items(root / _fomo.CAPTURE_INBOX)),
         "active_commitments": len(_fomo.active_commitments(root)), "cap": s["cap"],
         "parked": len(parked),
@@ -327,7 +367,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--today", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list")
+    lp = sub.add_parser("list")
+    lp.add_argument("--batch", action="store_true", help="number the next batch so verdicts can say '2'")
+    lp.add_argument("--size", type=int, default=5)
     sub.add_parser("fit")
     sub.add_parser("status")
     wk = sub.add_parser("week")
@@ -359,14 +401,21 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "list":
             items = list_items(root, today)
+            if args.batch:
+                items = items[: max(1, min(args.size, 99))]
+                _common.write_text(root / BATCH_FILE, json.dumps(
+                    {"created": today.isoformat(), "items": [i.id for i in items]}, indent=2) + "\n")
             if args.json:
                 print(json.dumps([{"id": i.id, "captured": i.date.isoformat(), "text": i.text,
                                    "due": i.markers.get("due"), "link": i.markers.get("link")} for i in items], indent=2))
             else:
                 print(f"{len(items)} undecided item(s)." if items else "Capture inbox is empty.")
-                for i in items:
+                for n, i in enumerate(items, start=1):
                     due = f"due {i.due.isoformat()} ({(i.due - today).days:+d}d)" if i.due else "no deadline"
-                    print(f"  [{i.id}] {i.text} · {due} · captured {(today - i.date).days}d ago")
+                    num = f"{n}. " if args.batch else ""
+                    print(f"  {num}[{i.id}] {i.text} · {due} · captured {(today - i.date).days}d ago")
+                if args.batch:
+                    print("Say a verdict by number, e.g. `triage.py drop 2 --reason ...`.")
         elif args.cmd == "fit":
             data = fit(root)
             if args.json:

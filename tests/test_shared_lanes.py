@@ -15,8 +15,10 @@ MARK = "<!-- personal-os:record=applications"
 
 
 def trackers(ws):
+    """Active application trackers. lanes/_archived/ is reference-only and never active."""
     return sorted(p.relative_to(ws).as_posix() for p in (ws / "lanes").rglob("*.md")
-                  if p.read_text(encoding="utf-8").startswith("> ") and MARK in p.read_text(encoding="utf-8"))
+                  if "_archived" not in p.parts
+                  and p.read_text(encoding="utf-8").startswith("> ") and MARK in p.read_text(encoding="utf-8"))
 
 
 def item_lines(ws):
@@ -151,12 +153,19 @@ def test_switch_profile_keeps_every_line(run_setup, start, to, focus):
     cfg = _yaml.load_file(ws / "personal-os.yaml")
     assert cfg["profile"] == to
     expected = setup_mod.lanes_for(setup_mod.normalize(cfg)[0])
-    assert sorted(p.name for p in (ws / "lanes").iterdir()) == sorted(expected)
+    assert sorted(p.name for p in (ws / "lanes").iterdir() if p.name != "_archived") == sorted(expected)
     assert len(trackers(ws)) == 1
     log = (ws / "Decision_Log.md").read_text(encoding="utf-8")
     assert f"Profile switched: {start} → {to}" in log
-    moved = [p.name for p in (ws / "_to_delete" / "lanes").iterdir()]
-    assert moved and all(m not in expected or m == "opportunities" for m in moved)
+    archived = [p.name for p in (ws / "lanes" / "_archived").iterdir()]
+    assert archived and all(m not in expected or m == "opportunities" for m in archived)
+    assert not (ws / "_to_delete" / "lanes").exists()  # _to_delete is only for unwanted files
+    for lane in archived:
+        if lane != "opportunities":
+            assert (ws / "lanes" / "_archived" / lane / "_agent.md").is_file()
+            assert (ws / "lanes" / "_archived" / lane / "_inbox").is_dir()
+            assert not (ws / ".claude" / "agents" / f"{lane}.md").exists()
+    assert "lanes/_archived/" in (ws / ".gitignore").read_text(encoding="utf-8").split(setup_mod.GITIGNORE_START)[1]
 
 
 def test_switch_profile_refuses_same_profile(run_setup, capsys):
