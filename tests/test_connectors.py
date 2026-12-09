@@ -281,7 +281,7 @@ def test_ics_export(tmp_path, run_setup):
     data = (ws / "plans" / "2026-12-09_calendar_blocks.ics").read_bytes().decode("utf-8")
     assert data.startswith("BEGIN:VCALENDAR\r\n") and data.endswith("END:VCALENDAR\r\n")
     assert data.count("BEGIN:VEVENT") == 2 and "DTSTART:20261214T090000" in data and "DTEND:20261214T094500" in data
-    assert "SUMMARY:Revise joins\\, windows\; and CTEs" in data
+    assert "SUMMARY:Revise joins\\, windows\\; and CTEs" in data
     assert all(len(l.encode("utf-8")) <= 75 for l in data.split("\r\n"))
     bad = tmp_path / "bad.yaml"
     bad.write_text("- title: x\n  start: tomorrow\n", encoding="utf-8")
