@@ -15,7 +15,14 @@ focus:
     research:
       label: Research (Lite lanes - jobs, research, admin)
       lite_lanes: [jobs, research, admin]
-# shared_lane_views (opportunities: full-time) arrives with the shared lanes in Phase 3.
+shared_lane_views:
+  opportunities: full-time
+migrate_from:  # used by /switch-profile when a student graduates
+  student:
+    courses: [research, admin]
+    study: [skills, admin]
+    projects: [portfolio, admin]
+    admin: [admin]
 weekly_prompts:
   - Which application or follow-up is waiting on you, not on them?
   - What did you publish or ship this week that a recruiter could see?

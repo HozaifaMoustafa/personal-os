@@ -1,0 +1,48 @@
+id: opportunities
+name: Opportunities
+shared: true
+purpose: Internship and job search sourcing, CV and cover-letter versions, outreach drafts and deadlines.
+brief:
+  what: Where opportunities are found and tracked, your CV and cover-letter versions, outreach drafts and deadlines.
+  need: Add each opportunity the day you find it, with a source and one dated next step.
+  by_when: Same day for new finds, and a full check at the weekly review.
+files:
+  - lane/opportunities/cv_versions.md
+  - lane/opportunities/outreach_drafts.md
+  - lane/opportunities/deadlines.md
+track_fields: [role_keywords]
+views:
+  internships:
+    label: Internships
+    filters:
+      - "type: internship, placement or summer research position"
+      - "season: the next intake you are eligible for"
+      - "eligibility: your year of study and visa or location limits"
+    files:
+      - lane/opportunities/internships.md
+    owns: [applications]
+    scope:
+      - Keep internships.md current. It is the one tracker for internship applications.
+  full-time:
+    label: Full-time roles
+    filters:
+      - "type: full-time or graduate-scheme roles"
+      - "level: entry or junior"
+      - "location and remote preference"
+    files:
+      - lane/opportunities/leads.md
+    owns: []
+    handoff_to: jobs
+    scope:
+      - Keep leads.md current (sourcing and outreach only).
+      - When the user decides to apply, propose a handoff to the jobs lane. Job Pipeline owns application records.
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Find fit between postings the user provides and the track's role keywords.
+    - Draft outreach messages and cover-letter versions (drafts only).
+    - Flag deadlines in the next 14 days.
+  not_yours:
+    - Sending outreach, submitting applications or contacting anyone.
+    - Inventing experience, numbers or references for a CV or cover letter.
+  rules: []

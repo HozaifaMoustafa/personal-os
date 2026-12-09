@@ -1,0 +1,20 @@
+id: learning-log
+name: Learning Log
+shared: true
+purpose: What you actually learned each week, with the source and how sure you are.
+brief:
+  what: One entry per week of what you actually learned, with the source and your confidence.
+  need: Write 3 lines at the weekly review. Facts, not plans.
+  by_when: Every weekly review.
+files:
+  - lane/learning-log/log.md
+track_fields: [topics]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Help write the weekly entry from what the user says, and quiz the user on last week's entries.
+    - Link entries to topics in the track's topic map.
+  not_yours:
+    - Inventing what was learned. Ask, or mark it MISSING.
+    - Revision schedules (study lane) and skill gaps (skills lane).
+  rules: []

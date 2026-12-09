@@ -5,7 +5,15 @@ description: Bachelor's or master's student in a computer science field juggling
 default_goal: Finish this term with every deadline met and no surprises.
 lanes: [courses, study, projects, admin]
 lite_lanes: [courses, study, admin]
-# shared_lane_views (opportunities: internships) arrives with the shared lanes in Phase 3.
+shared_lane_views:
+  opportunities: internships
+migrate_from:  # used by /switch-profile when moving back from graduate
+  graduate:
+    research: [projects]
+    jobs: [opportunities, admin]
+    portfolio: [projects]
+    skills: [study]
+    admin: [admin]
 weekly_prompts:
   - Which deadline in the next 14 days is least prepared, and what is the first step?
   - Which topic did you avoid this week, and why?

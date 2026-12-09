@@ -1,0 +1,22 @@
+id: networking
+name: Networking
+shared: true
+purpose: People you want to contact, and follow-ups you owe or are waiting for.
+brief:
+  what: A short list of people you want to reach out to, with the reason and the next follow-up.
+  need: Write only what you choose to keep (name or role, where you met, why). No private details.
+  by_when: When you meet someone or plan an outreach, and at the weekly review.
+files:
+  - lane/networking/contacts.md
+  - lane/networking/followups.md
+track_fields: []
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Keep contacts.md and followups.md tidy and flag follow-ups that are due.
+    - Draft short outreach or thank-you messages (drafts only).
+  not_yours:
+    - Sending messages, connecting on platforms or contacting anyone.
+    - Storing or guessing sensitive personal details (health, religion, politics, finances, family, and similar).
+    - People you meet regularly (mentor, supervisor, teammates). They belong in the People layer, which HQ manages.
+  rules: []

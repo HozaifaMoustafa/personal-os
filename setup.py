@@ -168,6 +168,7 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
     a.update({k: v for k, v in raw.items() if k in KNOWN_KEYS and v is not None})
     for key in ("tracks", "shared_lanes", "connectors"):
         a[key] = _as_list(a[key])
+    a["extra_lanes"] = _as_list(a.get("extra_lanes"))
     a["people"] = list(a.get("people") or [])
 
     a["mode"] = str(a["mode"]).lower()
@@ -225,6 +226,11 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
     if a["people"] and not a["people_enabled"]:
         warnings.append("people listed but people_enabled is false; ignoring people")
         a["people"] = []
+    owners = validate_data.Validator(TEMPLATE_ROOT).owners(
+        lanes_for(a), load_data("profiles", a["profile"]).get("shared_lane_views") or {}, "applications")
+    if len(owners) > 1:
+        raise SetupError(f"two lanes would own application records ({', '.join(owners)}); "
+                         "keep one of them (see PROTOCOL.md, 'One owner per record')")
     return a, warnings
 
 
@@ -246,7 +252,7 @@ def merge_for_upgrade(existing: dict, new: dict) -> tuple[dict, list[str]]:
     notes: list[str] = []
     merged = dict(existing)
     for key, value in new.items():
-        if key in ("tracks", "shared_lanes", "connectors"):
+        if key in ("tracks", "shared_lanes", "connectors", "extra_lanes"):
             combined = list(_as_list(existing.get(key)))
             for item in _as_list(value):
                 if item not in combined:
@@ -554,7 +560,8 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
     for lid in lanes:
         ld = ctx["_lane_defs"][lid]
         view = views.get(lid)
-        files = list(ld.get("files") or [])
+        view_def = (ld.get("views") or {}).get(view) if view else None
+        files = list(ld.get("files") or []) + list((view_def or {}).get("files") or [])
         track_files = []
         for tr in ctx["_tracks"]:
             fields = [f for f in ld.get("track_fields") or [] if tr.get(f)]
@@ -564,7 +571,9 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
         lane_ctx = {**ctx, "lane": {
             "id": lid, "name": ld["name"], "purpose": ld["purpose"],
             "brief": ld.get("brief") or {"what": ld["purpose"], "need": "-", "by_when": "-"},
-            "view_note": f" Default view: **{view}**." if view else "",
+            "view_note": (f" {ctx['t'].get('view_heading', 'Default view')}: **{view_def['label']}**."
+                          if view_def else ""),
+            "filters": "; ".join((view_def or {}).get("filters") or []) or "-",
             "files_list": ", ".join(listed) or "(none yet)",
         }}
         w.write(f"lanes/{lid}/README.md", _render.render(load_template("lane/README.md"), lane_ctx))
@@ -588,7 +597,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
             **lane_ctx, "agent": {
                 "tools": ", ".join(agent.get("tools") or ["Read", "Glob", "Grep", "Edit", "Write"]),
                 "model": "sonnet",
-                "scope": bullets(agent.get("scope")),
+                "scope": bullets(list(agent.get("scope") or []) + list((view_def or {}).get("scope") or [])),
                 "not_yours": bullets(agent.get("not_yours"), empty=""),
                 "rules_text": rules_text,
             }}, "lane/agent.md"))
@@ -806,6 +815,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="show what would be written; write nothing")
     ap.add_argument("--demo", action="store_true", help="fictional sample workspace (default ./demo-workspace)")
     ap.add_argument("--upgrade", action="store_true", help="Lite -> Full, or add lanes/tracks; never loses data")
+    ap.add_argument("--add-lane", action="append", default=[], metavar="LANE",
+                    help="add a lane to an existing workspace (used by /add-lane); repeatable")
     ap.add_argument("--today", help=argparse.SUPPRESS)  # YYYY-MM-DD, for tests and demos
     args = ap.parse_args(argv)
     _common.safe_stdout()
@@ -825,6 +836,20 @@ def main(argv: list[str] | None = None) -> int:
         existing = _common.load_config(target) if target.exists() else {}
         previous = None
 
+        if raw is None and args.add_lane:
+            if not existing:
+                raise SetupError("--add-lane needs an existing workspace (personal-os.yaml)")
+            for lane in args.add_lane:
+                lt = load_data("lane_types", lane)
+                if lane in lanes_for(normalize(existing)[0]):
+                    raise SetupError(f"lane '{lane}' is already in this workspace")
+                key = "shared_lanes" if lt.get("shared") and existing.get("mode") == "full" else "extra_lanes"
+                print(f"Adding lane '{lane}' ({lt['name']}) to {key}.")
+            add = {"shared_lanes": [l for l in args.add_lane if load_data("lane_types", l).get("shared")
+                                    and existing.get("mode") == "full"]}
+            add["extra_lanes"] = [l for l in args.add_lane if l not in add["shared_lanes"]]
+            raw, _ = merge_for_upgrade(existing, add)
+            previous = existing
         if raw is None:
             if args.answers:
                 raw = load_answers_file(args.answers)

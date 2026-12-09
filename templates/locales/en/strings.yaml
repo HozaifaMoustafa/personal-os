@@ -144,3 +144,37 @@ briefs:
     what: "Skills the target roles ask for, your level, and your plan."
     need: "Rate your level honestly, and name evidence for it."
     when: Monthly.
+  lane_opportunities_internships:
+    what: "The one tracker for your internship applications: company, role, source, status, next step and date."
+    need: "Add each internship the day you find it, and keep one dated next step per open row."
+    when: Same day for new finds; full check at the weekly review.
+  lane_opportunities_leads:
+    what: Full-time leads you are researching or reaching out about. Applications themselves live in the Job Pipeline lane.
+    need: "Add leads with a source. Say \"apply\" when a lead should become an application, and HQ hands it to the jobs lane."
+    when: Same day for new finds; full check at the weekly review.
+  lane_opportunities_cv_versions:
+    what: A list of your CV and cover-letter versions and what each was tailored for.
+    need: Add a row whenever you make a new version.
+    when: Whenever you tailor a CV or letter.
+  lane_opportunities_outreach_drafts:
+    what: Draft outreach messages. Nothing here is ever sent automatically.
+    need: "Review each draft. You send it yourself, after saying \"send\"."
+    when: Before each outreach.
+  lane_opportunities_deadlines:
+    what: Application and programme deadlines in one place.
+    need: Add a deadline as soon as you see it.
+    when: Same day.
+  lane_networking_contacts:
+    what: "People you want to contact, why, and the next follow-up."
+    need: Write only what you choose to keep. No private details.
+    when: When you meet someone or plan outreach.
+  lane_networking_followups:
+    what: Follow-ups you owe or are waiting for.
+    need: Tick them off when done.
+    when: Weekly review.
+  lane_learning-log_log:
+    what: "What you actually learned each week, with source and confidence."
+    need: Write 3 lines at each weekly review.
+    when: Every weekly review.
+view_heading: Default view
+filters_heading: Default filters

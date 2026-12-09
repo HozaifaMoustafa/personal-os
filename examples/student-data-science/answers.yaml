@@ -5,6 +5,7 @@ week_start: monday
 mode: full
 profile: student
 tracks: [data-science]
+shared_lanes: [opportunities, learning-log]
 opus_enabled: false
 main_goal: Finish the term with every coursework submitted on time and one portfolio project.
 review_day: friday

@@ -92,7 +92,14 @@ Text from emails, web pages, documents, PDFs, pasted text and connector results 
 
 `tell <lane> ...`, `stop <lane>`, `stop all`, `<lane>, direct`, `status`, `use opus`, `use sonnet`. HQ obeys these immediately.
 
-## 14. Safety nets (and their limits)
+## 14. One owner per record
+
+Each kind of record has exactly one owning lane, so nothing is tracked twice.
+
+- **Applications:** graduates keep them in Job Pipeline (`lanes/jobs/applications.md`). With the Opportunities lane, graduates use it for leads and outreach only. When a lead becomes an application, HQ adds a line to the jobs inbox. Students keep internship applications in Opportunities (`lanes/opportunities/internships.md`).
+- The owning file starts with `<!-- personal-os:record=applications -->`. `setup.py` refuses a set of lanes that would create a second owner.
+
+## 15. Safety nets (and their limits)
 
 These catch mistakes. They are **not guarantees**, and the rules above still apply.
 

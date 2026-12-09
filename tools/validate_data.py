@@ -179,6 +179,21 @@ class Validator:
                 extra = [l for l in opt["lite_lanes"] if l not in data["lanes"]]
                 if extra:
                     errors.append(f"focus.options.{name}.lite_lanes: {', '.join(extra)} not in lanes")
+        lite_sets = [data["lite_lanes"]] + [o["lite_lanes"] for o in (focus or {}).get("options", {}).values()]
+        for lane_id in sorted(p.stem for p in (self.root / "lane_types").glob("*.yaml")):
+            views_def = self.lane(lane_id).get("views") or {}
+            if not views_def:
+                continue
+            chosen = (data.get("shared_lane_views") or {}).get(lane_id)
+            if chosen is None:
+                errors.append(f"shared_lane_views: missing a view for '{lane_id}' ({', '.join(views_def)})")
+            elif chosen not in views_def:
+                errors.append(f"shared_lane_views.{lane_id}: '{chosen}' is not one of {', '.join(views_def)}")
+            else:
+                target = views_def[chosen].get("handoff_to")
+                if target and any(target not in s for s in [data["lanes"], *lite_sets]):
+                    errors.append(f"shared_lane_views.{lane_id}: view '{chosen}' hands off to '{target}', "
+                                  "which must be in lanes and in every Lite lane set")
         # One owner of application records, whatever shared lanes the user enables.
         shared = sorted(p.stem for p in (self.root / "lane_types").glob("*.yaml") if self.lane(p.stem).get("shared"))
         views = data.get("shared_lane_views") or {}

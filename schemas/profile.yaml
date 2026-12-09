@@ -69,6 +69,18 @@ fields:
     keys_ref: lane_types
     values:
       type: str
+  migrate_from:
+    type: map
+    description: Used by /switch-profile. For each other profile, where each of its lanes goes (first lane that exists wins).
+    keys_ref: profiles
+    values:
+      type: map
+      values:
+        type: list
+        min_items: 1
+        items:
+          type: slug
+          ref: lane_types
   weekly_prompts:
     type: list
     required: true

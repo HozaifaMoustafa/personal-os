@@ -51,10 +51,42 @@ fields:
       enum: [applications]
   views:
     type: map
-    description: Shared lanes only. One entry per view (e.g. internships, full-time).
+    description: Shared lanes only. One entry per view (e.g. internships, full-time); a profile picks one.
     values:
       type: map
-      allow_extra: true
+      fields:
+        label:
+          type: str
+          required: true
+        filters:
+          type: list
+          required: true
+          description: Default filters shown in the lane README and used by the agent.
+          items:
+            type: str
+        files:
+          type: list
+          required: true
+          unique: true
+          description: Extra templates for this view, on top of the lane's files.
+          items:
+            type: str
+            template_ref: true
+        owns:
+          type: list
+          unique: true
+          items:
+            type: str
+            enum: [applications]
+        handoff_to:
+          type: slug
+          ref: lane_types
+          description: Lane that receives an inbox line when a lead becomes an application.
+        scope:
+          type: list
+          description: Extra agent scope lines for this view.
+          items:
+            type: str
   agent:
     type: map
     required: true

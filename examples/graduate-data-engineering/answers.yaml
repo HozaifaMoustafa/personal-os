@@ -1,12 +1,13 @@
 # Fictional example answers: python setup.py --answers examples/graduate-data-engineering/answers.yaml
-# Opportunities (Phase 3), Calendar and Gmail (Phase 4) and the three sample people (Phase 5)
-# are added to this file when those phases land.
+# Calendar and Gmail (Phase 4) and the three sample people (Phase 5) are added when those phases land.
 name: Jordan Example
 timezone: America/Toronto
 week_start: monday
 mode: full
 profile: graduate
+focus: job-search
 tracks: [data-engineering]
+shared_lanes: [opportunities]
 opus_enabled: true
 review_day: friday
 note_language: en
