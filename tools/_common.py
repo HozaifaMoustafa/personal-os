@@ -107,11 +107,18 @@ def slugify(text: str) -> str:
 
 
 def safe_stdout() -> None:
-    """Avoid UnicodeEncodeError on consoles with a legacy code page (e.g. Windows cp1252)."""
-    for stream in (sys.stdout, sys.stderr):
+    """Use UTF-8 for piped stdin/stdout/stderr on every OS.
+
+    On Windows, pipes otherwise use the legacy code page (e.g. cp1252): Arabic or
+    accented captured text would be garbled on input, and output read by another
+    program would not decode as UTF-8. Interactive Windows consoles are unaffected
+    (Python writes Unicode to them directly). Unencodable characters are replaced,
+    never raised.
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(errors="replace")  # type: ignore[attr-defined]
-        except (AttributeError, ValueError):
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        except (AttributeError, ValueError, OSError):
             pass
 
 

@@ -99,12 +99,19 @@ def test_capture_errors(ws):
         cap(ws, "thing", link="https://a b")
 
 
-def test_capture_cli_stdin_and_unicode(ws):
-    """Runs the tool as a real process (as on Windows): UTF-8 text in, exit 0, readable line out."""
+@pytest.mark.parametrize("pipe_encoding", [None, "cp1252"])  # cp1252 = what a Windows pipe uses by default
+def test_capture_cli_stdin_and_unicode(ws, pipe_encoding):
+    """Runs the tool as a real process: UTF-8 text in through a pipe, exit 0, UTF-8 line and output."""
+    import os
+    env = dict(os.environ)
+    if pipe_encoding:
+        env["PYTHONIOENCODING"] = pipe_encoding
     script = str(ws / "tools" / "capture.py")
-    r = subprocess.run([sys.executable, script, "-", "--today", TODAY], input="ورشة عمل يوم الجمعة — café ☕ due friday",
-                       capture_output=True, encoding="utf-8")
-    assert r.returncode == 0, r.stderr
+    r = subprocess.run([sys.executable, script, "-", "--today", TODAY], env=env,
+                       input="ورشة عمل يوم الجمعة — café ☕ · due friday".encode("utf-8"), capture_output=True)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
+    out = r.stdout.decode("utf-8")  # must decode as UTF-8 even when the pipe default is cp1252
+    assert "ورشة عمل يوم الجمعة — café ☕" in out and "· due 2026-12-11" in out
     line = (ws / _fomo.CAPTURE_INBOX).read_text(encoding="utf-8").strip().splitlines()[-1]
     assert "ورشة عمل يوم الجمعة — café ☕" in line and "[due 2026-12-11]" in line
     bad = subprocess.run([sys.executable, script, "x", "--deadline", "whenever"], capture_output=True, encoding="utf-8")
