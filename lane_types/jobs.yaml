@@ -1,0 +1,23 @@
+id: jobs
+name: Job Pipeline
+shared: false
+purpose: Applications, interview schedule, follow-ups and offers.
+brief:
+  what: Every application with its status and next step, your interview schedule, and offers.
+  need: Add an application the day you apply, and keep exactly one dated next step per open application.
+  by_when: The same day anything changes, and a full check at the weekly review.
+files:
+  - lane/jobs/applications.md
+  - lane/jobs/interviews.md
+  - lane/jobs/offers.md
+track_fields: [role_keywords, interview_topics, projects]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Keep applications.md current and flag follow-ups that are due.
+    - Tailor CV bullets and cover-letter drafts to a posting the user provides (drafts only).
+    - Build interview prep from the posting and the track's interview topics.
+  not_yours:
+    - Submitting applications or sending any message (the user does that, after an explicit "send").
+    - Inventing experience, numbers or references for a CV.
+  rules: []

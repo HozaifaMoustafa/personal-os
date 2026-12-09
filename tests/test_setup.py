@@ -87,11 +87,13 @@ def test_track_fills_lane_templates(run_setup):
 def test_new_track_needs_only_a_yaml_file(run_setup, monkeypatch, tmp_path):
     fake_root = tmp_path / "tpl"
     import shutil
-    for item in ("profiles", "tracks", "lane_types", "templates", "TEMPLATE_VERSION"):
+    for item in ("profiles", "tracks", "lane_types", "templates", "schemas", "TEMPLATE_VERSION"):
         src = ROOT / item
         (shutil.copytree if src.is_dir() else shutil.copyfile)(src, fake_root / item)
     (fake_root / "tracks" / "zz-test.yaml").write_text(
-        "id: zz-test\nname: ZZ Test\ntopics:\n  - name: Unique Topic 123\n    stage: 1\n", encoding="utf-8")
+        (ROOT / "tracks" / "data-science.yaml").read_text(encoding="utf-8")
+        .replace("id: data-science", "id: zz-test").replace("name: Data Science", "name: ZZ Test")
+        .replace("Python for data (pandas, NumPy)", "Unique Topic 123"), encoding="utf-8")
     monkeypatch.setattr(setup_mod, "TEMPLATE_ROOT", fake_root)
     code, ws = run_setup({**FULL, "tracks": ["zz-test"]})
     assert code == 0
@@ -241,3 +243,57 @@ def test_gitignore_block_is_added_to_existing_user_file(run_setup, tmp_path):
     run_setup(LITE)
     text = (ws / ".gitignore").read_text(encoding="utf-8")
     assert text.startswith("my-secret-folder/\n") and setup_mod.GITIGNORE_START in text
+
+
+GRAD = {"name": "Test User", "profile": "graduate", "tracks": ["data-engineering"]}
+
+
+def test_graduate_lite_and_full_lanes(run_setup, tmp_path):
+    _, ws = run_setup({**GRAD, "mode": "lite"})
+    assert sorted(p.name for p in (ws / "lanes").iterdir()) == ["admin", "jobs", "portfolio"]
+    _, ws2 = run_setup({**GRAD, "mode": "full"}, target=tmp_path / "ws2")
+    assert sorted(p.name for p in (ws2 / "lanes").iterdir()) == ["admin", "jobs", "portfolio", "research", "skills"]
+    research = (ws2 / ".claude" / "agents" / "research.md").read_text(encoding="utf-8")
+    assert "Citation accuracy" in research and "never invent a reference" in research
+    assert "Academic integrity" not in research
+    assert _yaml.load_file(ws2 / "personal-os.yaml")["main_goal"].startswith("Land a full-time role")
+
+
+def test_data_engineering_graduate_prefills_job_pipeline(run_setup):
+    _, ws = run_setup({**GRAD, "mode": "full"})
+    jobs = (ws / "lanes" / "jobs" / "track_data-engineering.md").read_text(encoding="utf-8")
+    assert "## Role keywords" in jobs and "analytics engineer" in jobs
+    assert "## Example projects by level" in jobs and "Star-schema model" in jobs
+    assert "Slowly changing dimensions" in jobs
+
+
+def test_data_engineering_student_prefills_courses(run_setup):
+    _, ws = run_setup({"profile": "student", "mode": "full", "tracks": ["data-engineering"]})
+    courses = (ws / "lanes" / "courses" / "track_data-engineering.md").read_text(encoding="utf-8")
+    for topic in ("SQL (joins", "Python for data processing", "Relational databases", "Batch pipelines"):
+        assert topic in courses
+
+
+@pytest.mark.parametrize("profile", setup_mod.available("profiles"))
+@pytest.mark.parametrize("track", setup_mod.available("tracks"))
+def test_track_fields_land_in_the_right_lanes(run_setup, profile, track):
+    _, ws = run_setup({"profile": profile, "tracks": [track], "mode": "full"})
+    tr = _yaml.load_file(ROOT / "tracks" / f"{track}.yaml")
+    for lane in setup_mod.lanes_for({**setup_mod.DEFAULT_ANSWERS, "profile": profile, "mode": "full"}):
+        fields = _yaml.load_file(ROOT / "lane_types" / f"{lane}.yaml")["track_fields"]
+        f = ws / "lanes" / lane / f"track_{track}.md"
+        assert f.exists() == bool(fields), (lane, track)
+        if fields:
+            text = f.read_text(encoding="utf-8")
+            for field in fields:
+                first = tr[field][0] if isinstance(tr[field], list) else next(iter(tr[field].values()))[0]
+                first = first["name"] if isinstance(first, dict) else first
+                assert first in text, (lane, field)
+
+
+def test_multiple_tracks_get_one_file_each(run_setup):
+    _, ws = run_setup({"profile": "graduate", "mode": "full", "tracks": ["ai-ml", "cybersecurity"]})
+    assert (ws / "lanes" / "skills" / "track_ai-ml.md").exists()
+    assert (ws / "lanes" / "skills" / "track_cybersecurity.md").exists()
+    questions = (ws / "Weekly_Log.md").read_text(encoding="utf-8")
+    assert "Which experiment did you run" in questions and "authorised to test" in questions

@@ -28,6 +28,7 @@ sys.path.insert(0, str(TEMPLATE_ROOT / "tools"))
 import _common  # noqa: E402
 import _render  # noqa: E402
 import _yaml  # noqa: E402
+import validate_data  # noqa: E402
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MAX_DEFAULT_LANES = 6
@@ -53,7 +54,7 @@ DEFAULT_ANSWERS: dict = {
     "people_enabled": False,
     "people": [],
     "opus_enabled": False,
-    "main_goal": "Finish this term with every deadline met and no surprises.",
+    "main_goal": None,  # default comes from the profile's default_goal
     "review_day": "friday",
     "note_language": "en",
     "stale_after_days": 14,
@@ -90,15 +91,22 @@ def available(kind: str) -> list[str]:
     return sorted(p.stem for p in folder.glob("*.yaml")) if folder.is_dir() else []
 
 
+_VALIDATED: dict[Path, dict] = {}
+
+
 def load_data(kind: str, item_id: str) -> dict:
+    """Load a data file and validate it against schemas/ (cached per run)."""
     path = TEMPLATE_ROOT / kind / f"{item_id}.yaml"
     if not path.exists():
         choices = ", ".join(available(kind)) or "(none shipped yet)"
         raise SetupError(f"unknown {kind[:-1]} '{item_id}'. Available: {choices}")
-    data = _yaml.load_file(path)
-    if not isinstance(data, dict):
-        raise SetupError(f"{path} must contain a mapping")
-    return data
+    if path not in _VALIDATED:
+        errors = validate_data.Validator(TEMPLATE_ROOT).validate_file(path)
+        if errors:
+            raise SetupError("invalid data file. Fix it, then run `python tools/validate_data.py`:\n  "
+                             + "\n  ".join(errors))
+        _VALIDATED[path] = _yaml.load_file(path)
+    return _VALIDATED[path]
 
 
 def load_template(rel: str) -> str:
@@ -170,6 +178,8 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
             raise SetupError(f"{key} must be a weekday name, got '{a[key]}'")
     if str(a["profile"]) not in available("profiles"):
         raise SetupError(f"unknown profile '{a['profile']}'. Available: {', '.join(available('profiles'))}")
+    if not a.get("main_goal"):
+        a["main_goal"] = load_data("profiles", a["profile"])["default_goal"]
     if not a["tracks"]:
         tracks = available("tracks")
         if not tracks:
@@ -719,7 +729,8 @@ def interactive(existing: dict | None = None, upgrade: bool = False) -> dict:
         a["opus_enabled"] = ask("Allow Opus for HQ planning and the weekly review? (y/n)", "n",
                                 ["y", "n"]) == "y"
     if not upgrade:
-        a["main_goal"] = ask("Your main goal right now (one sentence)", DEFAULT_ANSWERS["main_goal"])
+        a["main_goal"] = ask("Your main goal right now (one sentence)",
+                             load_data("profiles", a["profile"])["default_goal"])
         a["review_day"] = ask("Weekly review day", "friday", WEEKDAYS)
         print("\nYour notes are personal. By default they are kept out of git (.gitignore).")
         a["personal_data_in_git"] = ask("Version your notes in a PRIVATE git repo? (y/n)", "n", ["y", "n"]) == "y"

@@ -1,0 +1,51 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: software-engineering
+name: Software Engineering
+topics:  # learning order
+  - name: One language in depth, plus Git
+    stage: 1
+  - name: Data structures and algorithms
+    stage: 1
+  - name: Testing (unit, integration) and debugging
+    stage: 2
+  - name: Object-oriented and functional design
+    stage: 2
+  - name: Databases and SQL
+    stage: 2
+  - name: APIs and networking basics (HTTP, REST)
+    stage: 3
+  - name: Concurrency and operating-system basics
+    stage: 3
+  - name: CI/CD, containers and deployment
+    stage: 4
+  - name: System design (scaling, caching, queues)
+    stage: 4
+  - name: Code review, documentation and maintainability
+    stage: 5
+projects:
+  beginner:
+    - Command-line tool with tests, a README and CI
+    - Implement and benchmark three classic data structures
+  intermediate:
+    - REST API with authentication, persistence, tests and a container
+    - Contribution to an open-source project (a merged issue fix)
+  advanced:
+    - Service with a queue, background workers and observability
+    - Design document for a scalable system, plus a working prototype
+tools: [Git, a typed language, a test framework, Docker, CI, SQL, a debugger, a profiler]
+interview_topics:
+  - Arrays, hash maps, trees and graphs
+  - Time and space complexity
+  - System design basics
+  - Testing strategy
+  - Behavioural stories (conflict, failure, ownership)
+  - Code review and trade-off discussions
+exam_topics:
+  - Algorithms and complexity
+  - Software design patterns
+  - Operating systems concepts
+  - Software testing techniques
+role_keywords: [software engineer, software developer, backend engineer, full-stack engineer, SDE, platform engineer]
+weekly_questions:
+  - What did you ship or merge this week, with tests?
+  - Which algorithm or design topic would you still struggle with in an interview?

@@ -1,0 +1,23 @@
+id: research
+name: Research & Citations
+shared: false
+purpose: Reading list, notes, citation library and paper drafts.
+brief:
+  what: Your reading list, reading notes, citation library and paper drafts.
+  need: Add sources you actually have (PDF, DOI or URL). The agent never invents references.
+  by_when: When you find or finish a source, and before each draft deadline.
+files:
+  - lane/research/reading_list.md
+  - lane/research/citations.md
+  - lane/research/drafts.md
+track_fields: [topics]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Keep the reading list and citation library tidy, with every entry marked CONFIRMED or MISSING.
+    - Summarise sources the user provided, and compare and structure arguments.
+    - Review paper drafts for structure, clarity and unsupported claims.
+  not_yours:
+    - Inventing, guessing or "completing" references, DOIs, page numbers or quotes.
+    - Job applications (jobs lane) and public posts (portfolio lane).
+  rules: [citation_accuracy]

@@ -1,0 +1,81 @@
+# Schema for tracks/*.yaml (the field). A track fills lane templates; it never adds lanes.
+type: map
+fields:
+  id:
+    type: slug
+    required: true
+  name:
+    type: str
+    required: true
+  topics:
+    type: list
+    required: true
+    min_items: 3
+    description: Topic map in learning order; stage numbers never go down.
+    items:
+      type: map
+      fields:
+        name:
+          type: str
+          required: true
+        stage:
+          type: int
+          required: true
+          min: 1
+          max: 9
+  projects:
+    type: map
+    required: true
+    fields:
+      beginner:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+      intermediate:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+      advanced:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+  tools:
+    type: list
+    required: true
+    min_items: 1
+    unique: true
+    items:
+      type: str
+  interview_topics:
+    type: list
+    required: true
+    min_items: 3
+    items:
+      type: str
+  exam_topics:
+    type: list
+    required: true
+    min_items: 2
+    items:
+      type: str
+  role_keywords:
+    type: list
+    required: true
+    min_items: 2
+    unique: true
+    items:
+      type: str
+  weekly_questions:
+    type: list
+    required: true
+    min_items: 2
+    max_items: 3
+    description: 2 to 3 field-specific weekly-loop questions.
+    items:
+      type: str

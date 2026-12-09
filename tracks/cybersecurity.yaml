@@ -1,0 +1,51 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: cybersecurity
+name: Cybersecurity
+topics:  # learning order
+  - name: Networking (TCP/IP, DNS, HTTP, TLS)
+    stage: 1
+  - name: Linux and Windows administration basics
+    stage: 1
+  - name: Scripting for security (Python, shell)
+    stage: 2
+  - name: Security fundamentals (CIA, threat modelling)
+    stage: 2
+  - name: Web application security (common vulnerability classes)
+    stage: 3
+  - name: Cryptography in practice
+    stage: 3
+  - name: Logging, detection and incident response
+    stage: 4
+  - name: Cloud and identity security
+    stage: 4
+  - name: Authorised penetration testing methodology and reporting
+    stage: 5
+  - name: Governance, risk and compliance basics
+    stage: 5
+projects:
+  beginner:
+    - Home lab with isolated virtual machines and a written network diagram
+    - Write-ups of beginner capture-the-flag challenges (legal, public platforms only)
+  intermediate:
+    - Threat model and security review of your own web app, with fixes
+    - Log pipeline that detects one attack pattern in a lab, with a runbook
+  advanced:
+    - Detection rules tested against simulated activity in your own lab
+    - Professional-style report from an authorised lab assessment
+tools: [Linux, Wireshark, Python, a web proxy, a SIEM or log stack, Git, virtual machines]
+interview_topics:
+  - The OSI and TCP/IP models and common protocols
+  - Common web vulnerability classes and their fixes
+  - Incident response steps
+  - Authentication vs authorisation
+  - Explaining a lab or CTF write-up
+  - Risk prioritisation
+exam_topics:
+  - Symmetric and asymmetric cryptography
+  - Access control models
+  - Network security controls
+  - Security policies and risk assessment
+role_keywords: [security analyst, SOC analyst, security engineer, penetration tester, application security, incident response, cloud security]
+weekly_questions:
+  - Which lab or write-up did you finish, and did you only use systems you are authorised to test?
+  - Which attack or defence could you now explain to a non-technical person?

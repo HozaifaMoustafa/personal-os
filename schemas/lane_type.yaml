@@ -1,0 +1,80 @@
+# Schema for lane_types/*.yaml (a lane that profiles can use).
+type: map
+fields:
+  id:
+    type: slug
+    required: true
+  name:
+    type: str
+    required: true
+  shared:
+    type: bool
+    required: true
+    description: true for lanes either profile can enable (opportunities, networking, learning-log).
+  purpose:
+    type: str
+    required: true
+  brief:
+    type: map
+    required: true
+    fields:
+      what:
+        type: str
+        required: true
+      need:
+        type: str
+        required: true
+      by_when:
+        type: str
+        required: true
+  files:
+    type: list
+    required: true
+    unique: true
+    items:
+      type: str
+      template_ref: true
+  track_fields:
+    type: list
+    required: true
+    unique: true
+    description: Which track fields are rendered into this lane (track_<id>.md).
+    items:
+      type: str
+      field_of: track
+  views:
+    type: map
+    description: Shared lanes only. One entry per view (e.g. internships, full-time).
+    values:
+      type: map
+      allow_extra: true
+  agent:
+    type: map
+    required: true
+    fields:
+      tools:
+        type: list
+        required: true
+        min_items: 1
+        unique: true
+        items:
+          type: str
+          enum: [Read, Glob, Grep, Edit, Write, WebFetch, WebSearch]
+      scope:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+      not_yours:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+      rules:
+        type: list
+        required: true
+        items:
+          type: str
+          rule_ref: true

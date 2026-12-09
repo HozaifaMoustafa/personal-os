@@ -19,9 +19,13 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install test dependency
         run: python -m pip install -r requirements-dev.txt
-      - name: Run tests
+      - name: Validate data files
+        run: python tools/validate_data.py
+      - name: Run tests (includes the full profile x track x mode matrix)
         run: python -m pytest -q
       - name: Demo setup smoke test
         run: python setup.py --demo --target "${{ runner.temp }}/demo"
+      - name: Example answers smoke test
+        run: python setup.py --answers examples/graduate-data-engineering/answers.yaml --target "${{ runner.temp }}/grad"
       - name: Inbox status on the demo
         run: python tools/inbox_status.py --root "${{ runner.temp }}/demo"

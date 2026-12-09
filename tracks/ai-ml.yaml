@@ -1,0 +1,52 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: ai-ml
+name: AI / Machine Learning
+topics:  # learning order
+  - name: Python, NumPy and linear algebra basics
+    stage: 1
+  - name: Probability, statistics and calculus for ML
+    stage: 1
+  - name: Classical ML (regression, trees, ensembles)
+    stage: 2
+  - name: Evaluation, validation and data leakage
+    stage: 2
+  - name: Neural networks and backpropagation
+    stage: 3
+  - name: Deep learning frameworks and training loops
+    stage: 3
+  - name: Computer vision or NLP fundamentals
+    stage: 4
+  - name: Transformers and large language models
+    stage: 4
+  - name: Model serving, monitoring and MLOps basics
+    stage: 5
+  - name: Responsible AI (bias, privacy, evaluation of harms)
+    stage: 5
+projects:
+  beginner:
+    - Reproduce a classic classifier on a public dataset with a clean validation setup
+    - Notebook comparing three models with an honest error analysis
+  intermediate:
+    - Train a small neural network from scratch, then with a framework, and compare
+    - Fine-tune a pre-trained model on a public dataset and document data and limits
+  advanced:
+    - Serve a model behind an API with input validation, logging and drift checks
+    - Reproduce a paper's main result and write up what did and did not replicate
+tools: [Python, NumPy, pandas, scikit-learn, a deep-learning framework, Jupyter, Git, experiment tracking]
+interview_topics:
+  - Bias-variance trade-off and regularisation
+  - Overfitting, leakage and validation strategy
+  - Gradient descent variants
+  - Attention and transformer basics
+  - Designing an ML system end to end
+  - Evaluating models beyond accuracy
+exam_topics:
+  - Linear algebra (eigenvalues, SVD)
+  - Probability and Bayes' rule
+  - Optimisation and gradient descent
+  - Neural network architectures
+role_keywords: [machine learning engineer, ML engineer, AI engineer, applied scientist, deep learning, NLP, computer vision, MLOps]
+weekly_questions:
+  - Which experiment did you run, and what did the result change in your plan?
+  - Is your validation setup safe from leakage, and how do you know?
+  - Which paper or concept could you now explain without notes?

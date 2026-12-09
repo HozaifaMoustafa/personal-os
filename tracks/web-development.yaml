@@ -1,0 +1,51 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: web-development
+name: Web Development
+topics:  # learning order
+  - name: HTML, CSS and accessibility basics
+    stage: 1
+  - name: JavaScript fundamentals
+    stage: 1
+  - name: Git and the browser developer tools
+    stage: 1
+  - name: Responsive design and layout
+    stage: 2
+  - name: A component framework and state management
+    stage: 2
+  - name: HTTP, REST APIs and authentication
+    stage: 3
+  - name: A backend framework and a database
+    stage: 3
+  - name: Testing (unit, end-to-end)
+    stage: 4
+  - name: Performance and web security basics
+    stage: 4
+  - name: Deployment, CI and monitoring
+    stage: 5
+projects:
+  beginner:
+    - Accessible personal site built without a framework
+    - Small interactive app using a public API, with error states
+  intermediate:
+    - Full-stack app with authentication, a database and tests
+    - Rebuild a page for performance and accessibility, with before/after measurements
+  advanced:
+    - Production-style app with CI, end-to-end tests, monitoring and a security review
+    - Reusable component library with documentation and accessibility tests
+tools: [HTML, CSS, JavaScript, TypeScript, a component framework, a backend framework, Git, browser devtools]
+interview_topics:
+  - The event loop and asynchronous JavaScript
+  - How the browser renders a page
+  - Accessibility essentials
+  - REST vs other API styles
+  - Web security basics (XSS, CSRF, CORS)
+  - Front-end performance
+exam_topics:
+  - Client-server architecture
+  - HTTP and web protocols
+  - Database design for web apps
+  - Usability and accessibility principles
+role_keywords: [web developer, front-end developer, full-stack developer, JavaScript developer, UI engineer]
+weekly_questions:
+  - What did you deploy or demo this week?
+  - Did you check accessibility and performance on your latest page?

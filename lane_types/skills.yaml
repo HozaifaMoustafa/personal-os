@@ -1,0 +1,21 @@
+id: skills
+name: Skills Upgrade
+shared: false
+purpose: A skill gap list built from your target roles, and a plan to close it.
+brief:
+  what: The skills your target roles ask for, the evidence from real postings, and your plan to close the gaps.
+  need: Paste or link 3-5 target postings in target_roles.md. The agent builds the gap list from them, not from guesses.
+  by_when: Once at the start, then monthly.
+files:
+  - lane/skills/target_roles.md
+  - lane/skills/gap_list.md
+track_fields: [topics, tools, interview_topics]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Build the gap list from the postings in target_roles.md, citing the posting for each gap.
+    - Propose a weekly practice plan and quiz the user on gap topics.
+  not_yours:
+    - Applying to roles (jobs lane) and building public projects (portfolio lane).
+    - Claiming a skill is in demand without a posting or source (mark it ASSUMPTION).
+  rules: []

@@ -104,3 +104,43 @@ briefs:
     what: "Finished inbox lines for the {{ lane }} lane, {{ month }}."
     need: Nothing. This is a record. Search it when you need history.
     when: No deadline.
+  lane_research_reading_list:
+    what: "Sources to read, each with a checkable DOI or URL and a provenance tag."
+    need: "Add only sources you actually have, and mark anything unchecked as MISSING."
+    when: When you find or finish a source.
+  lane_research_citations:
+    what: Your citation library. Every entry is CONFIRMED (checked) or MISSING (not yet checked).
+    need: "Give the agent the source (PDF, DOI or URL) for every citation you want added."
+    when: Before each draft goes to anyone.
+  lane_research_drafts:
+    what: "Your paper drafts, with section status and open citation problems."
+    need: Keep one next step per draft.
+    when: "Weekly, and before each deadline."
+  lane_jobs_applications:
+    what: Every application with its status and one dated next step.
+    need: "Add a row the day you apply, and update the status when anything changes."
+    when: The same day something changes.
+  lane_jobs_interviews:
+    what: Your interview schedule and a prep checklist per interview.
+    need: Add each interview as soon as it is booked.
+    when: As soon as an interview is booked.
+  lane_jobs_offers:
+    what: Offers and your own criteria for deciding between them.
+    need: Write your criteria before the first offer arrives.
+    when: "Before the first offer, then by each decision date."
+  lane_portfolio_portfolio:
+    what: "Your public projects, what each one shows, and the next improvement."
+    need: Add the link for each public project.
+    when: Monthly review.
+  lane_portfolio_writing:
+    what: Posts and articles from idea to published.
+    need: Move items along the statuses. Publishing is always your own action.
+    when: Whenever you write.
+  lane_skills_target_roles:
+    what: Real postings for the roles you want. The gap list is built from these.
+    need: Paste or link 3-5 postings.
+    when: "Once at the start, then monthly."
+  lane_skills_gap_list:
+    what: "Skills the target roles ask for, your level, and your plan."
+    need: "Rate your level honestly, and name evidence for it."
+    when: Monthly.

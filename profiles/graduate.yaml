@@ -1,0 +1,13 @@
+# Profile: who the user is. Schema: schemas/profile.yaml
+id: graduate
+name: Graduate
+description: Recent graduate or final-year master's/PhD student in a computer science field, working on research, the job search, a portfolio and skills.
+default_goal: Land a full-time role in my field while keeping research and the portfolio moving.
+lanes: [research, jobs, portfolio, skills, admin]
+lite_lanes: [jobs, portfolio, admin]
+# shared_lane_views (opportunities: full-time) arrives with the shared lanes in Phase 3.
+weekly_prompts:
+  - Which application or follow-up is waiting on you, not on them?
+  - What did you publish or ship this week that a recruiter could see?
+  - Which skill gap came up most often in the roles you looked at?
+  - Is every citation in your current draft marked CONFIRMED?

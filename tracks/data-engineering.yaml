@@ -1,0 +1,53 @@
+# Track: the field. It fills templates inside the profile's lanes; it never adds lanes.
+id: data-engineering
+name: Data Engineering
+topics:  # learning order
+  - name: SQL (joins, aggregation, window functions)
+    stage: 1
+  - name: Python for data processing
+    stage: 1
+  - name: Relational databases and data modelling
+    stage: 2
+  - name: Linux, the shell and Git
+    stage: 2
+  - name: Batch pipelines and ETL/ELT
+    stage: 3
+  - name: Orchestration (DAGs, scheduling, retries)
+    stage: 3
+  - name: Data warehousing and dimensional modelling
+    stage: 3
+  - name: Distributed processing (Spark-style engines)
+    stage: 4
+  - name: Streaming and event-driven pipelines
+    stage: 4
+  - name: Data quality, testing and observability
+    stage: 4
+  - name: Cloud storage, cost awareness and infrastructure as code
+    stage: 5
+projects:
+  beginner:
+    - Load a public CSV dataset into a local database and answer 5 questions in SQL
+    - A Python script that cleans and validates a messy file, with tests
+  intermediate:
+    - Scheduled batch pipeline (extract, transform, load) with retries and logging
+    - Star-schema model for a public dataset, with documented grain and keys
+  advanced:
+    - Streaming pipeline with late-data handling and a small dashboard
+    - Pipeline with data-quality checks, alerting and a written runbook
+tools: [SQL, Python, Git, Docker, an orchestrator, dbt-style transformations, a Spark-style engine, a message queue]
+interview_topics:
+  - SQL window functions and query optimisation
+  - Batch vs streaming trade-offs
+  - Idempotent and re-runnable pipelines
+  - Slowly changing dimensions
+  - Data modelling for analytics (facts, dimensions, grain)
+  - Handling schema changes and bad data
+exam_topics:
+  - Relational algebra and normalisation
+  - Transactions and isolation levels
+  - Indexing and query plans
+  - Distributed systems basics (partitioning, replication)
+role_keywords: [data engineer, analytics engineer, ETL, ELT, data pipeline, data platform, data warehouse, orchestration]
+weekly_questions:
+  - Which pipeline or query did you finish and test end to end this week?
+  - Could you explain your last data model's grain and keys in two sentences?

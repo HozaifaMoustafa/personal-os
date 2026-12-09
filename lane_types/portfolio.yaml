@@ -1,0 +1,21 @@
+id: portfolio
+name: Portfolio & Projects
+shared: false
+purpose: Public work and writing that shows what you can do.
+brief:
+  what: Your public projects and writing, with status and the next improvement for each.
+  need: List each public project with its link, and keep one next improvement per project.
+  by_when: After each work session, and a review once a month.
+files:
+  - lane/portfolio/portfolio.md
+  - lane/portfolio/writing.md
+track_fields: [projects, tools]
+agent:
+  tools: [Read, Glob, Grep, Edit, Write]
+  scope:
+    - Plan portfolio projects from the track's level list and the target roles.
+    - Review READMEs, project write-ups and post drafts for clarity.
+  not_yours:
+    - Publishing, pushing, posting or sharing anything (drafts only).
+    - The job pipeline (jobs lane) and the skill gap list (skills lane).
+  rules: []
