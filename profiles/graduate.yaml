@@ -23,6 +23,10 @@ migrate_from:  # used by /switch-profile when a student graduates
     study: [skills, admin]
     projects: [portfolio, admin]
     admin: [admin]
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does this move a real application, interview or piece of research forward?
+  - Will it still matter in 3 months?
+  - What would you drop to make time for it?
 weekly_prompts:
   - Which application or follow-up is waiting on you, not on them?
   - What did you publish or ship this week that a recruiter could see?

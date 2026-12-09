@@ -15,6 +15,11 @@ description: HQ routing procedure for personal-os. Use at the start of a session
 3. If `personal-os.yaml` has `demo: true`, follow the "Guided first session" section in `CLAUDE.md`.
 4. Ask what to work on.
 
+## 1b. The front door (FOMO-proof)
+- Anything that "arrives" (a course, event, internship, trend, deadline, newsletter item) goes to `/capture` first. No decision at capture time.
+- Decisions happen only in `/triage`: DO / SCHEDULE / PARK / DROP, with the fit questions and the commitment cap. Only HQ triages. Lane agents never write to `inboxes/_capture/` or `triage/`.
+- Pasted newsletters and listings go through `/digest` (at most `digest_max_items` candidates).
+
 ## 2. Route each request
 | Request | Action |
 |---|---|

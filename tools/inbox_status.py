@@ -51,11 +51,26 @@ def scan_inbox(path: Path, today: dt.date, stale_days: int) -> dict:
     }
 
 
+def fomo_summary(root: Path, today: dt.date) -> dict:
+    """Front-door numbers: undecided captures, commitments vs cap, radar counts."""
+    import _fomo
+    import radar as radar_mod
+    import triage as triage_mod
+
+    if not (root / _fomo.CAPTURE_INBOX).exists():
+        return {}
+    r = radar_mod.radar(root, today)
+    s = triage_mod.status(root, today)
+    return {"undecided": s["undecided"], "active_commitments": s["active_commitments"], "cap": s["cap"],
+            "overdue": len(r["overdue"]), "due_7_days": len(r["next_7_days"]),
+            "due_8_to_14_days": len(r["days_8_to_14"]), "revisit_due": len(r["revisit_due"])}
+
+
 def lane_inboxes(root: Path) -> list[tuple[str, Path]]:
     base = root / "inboxes"
     if not base.is_dir():
         return []
-    return [(p.parent.name, p) for p in sorted(base.glob("*/inbox.md"))]
+    return [(p.parent.name, p) for p in sorted(base.glob("*/inbox.md")) if not p.parent.name.startswith("_")]
 
 
 def status(root: Path, today: dt.date, stale_days: int | None = None) -> dict:
@@ -66,6 +81,7 @@ def status(root: Path, today: dt.date, stale_days: int | None = None) -> dict:
     ages = [l["oldest_age_days"] for l in lanes.values() if l["oldest_age_days"] is not None]
     return {
         "today": today.isoformat(),
+        "fomo": fomo_summary(root, today),
         "stale_after_days": stale_days,
         "lanes": lanes,
         "totals": {
@@ -131,6 +147,12 @@ def format_report(data: dict) -> str:
         out += [f"  [{lane}] {s['date']} ({s['age_days']}d, from {s['from']}) {s['what']}" for lane, s in stale]
     if t["done_waiting_archive"]:
         out += ["", f"{t['done_waiting_archive']} done line(s) waiting: run with --archive to move them."]
+    f = data.get("fomo") or {}
+    if f:
+        out += ["", f"Front door: {f['undecided']} undecided capture(s) (/triage) · commitments "
+                    f"{f['active_commitments']}/{f['cap']} · overdue {f['overdue']} · due in 7 days {f['due_7_days']} "
+                    f"· 8-14 days {f['due_8_to_14_days']} · parked due for revisit {f['revisit_due']} "
+                    "(details: python tools/radar.py)"]
     bad = [(lane, m) for lane, info in data["lanes"].items() for m in info["malformed"]]
     if bad:
         out += ["", "Malformed lines (expected `- [YYYY-MM-DD . from <lane>] <what>`):"]

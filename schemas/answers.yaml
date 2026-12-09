@@ -80,6 +80,16 @@ fields:
     type: int
     min: 1
     max: 3
+  max_active_commitments:
+    type: int
+    min: 1
+    max: 20
+    description: Above this many open triaged commitments, DO/SCHEDULE asks what to pause or drop.
+  digest_max_items:
+    type: int
+    min: 1
+    max: 20
+    description: A digest from watchlist sources never shows more than this many items.
   write_guard:
     type: str
     enum: ["on", "off"]

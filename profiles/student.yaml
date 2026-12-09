@@ -14,6 +14,10 @@ migrate_from:  # used by /switch-profile when moving back from graduate
     portfolio: [projects]
     skills: [study]
     admin: [admin]
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does this help a course, exam or project due this term?
+  - Would you still do it if nobody else were doing it?
+  - What would you drop to make time for it?
 weekly_prompts:
   - Which deadline in the next 14 days is least prepared, and what is the first step?
   - Which topic did you avoid this week, and why?

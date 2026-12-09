@@ -29,3 +29,10 @@ jobs:
         run: python setup.py --answers examples/graduate-data-engineering/answers.yaml --target "${{ runner.temp }}/grad"
       - name: Inbox status on the demo
         run: python tools/inbox_status.py --root "${{ runner.temp }}/demo"
+      - name: Front door on the demo (capture, triage, radar, weekly counts)
+        run: |
+          python tools/radar.py --root "${{ runner.temp }}/demo" --sweep
+          python tools/capture.py --root "${{ runner.temp }}/demo" "career fair on 14 January, www.example.org/fair"
+          python tools/triage.py --root "${{ runner.temp }}/demo" list
+          python tools/triage.py --root "${{ runner.temp }}/demo" status
+          python tools/triage.py --root "${{ runner.temp }}/demo" week

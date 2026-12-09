@@ -20,7 +20,8 @@ import _common  # noqa: E402
 
 WEEK_RE = re.compile(r"^## Week (\S+)", re.M)
 ROW_RE = re.compile(r"^\|\s*([a-z_]+)\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
-METRICS = ("planned", "done", "carried_over", "oldest_open_days", "overdue_touchpoints")
+METRICS = ("planned", "done", "carried_over", "oldest_open_days", "overdue_touchpoints",
+           "captured", "committed", "commitments_done", "parked", "dropped", "missed")
 
 
 def parse_weeks(text: str) -> list[dict]:
@@ -55,7 +56,9 @@ def format_trend(weeks: list[dict], last: int = 6) -> str:
             continue
         out.append(f"{w['week']}  {bar(w['done'], w['planned'])}  {w['done']}/{w['planned']}"
                    f"  carried {w['carried_over'] or 0}  oldest open {w['oldest_open_days'] or 0}d"
-                   f"  overdue people {w['overdue_touchpoints'] or 0}")
+                   f"  overdue people {w['overdue_touchpoints'] or 0}"
+                   + (f"  | captured {w['captured']}: committed {w['committed'] or 0}, parked {w['parked'] or 0},"
+                      f" dropped {w['dropped'] or 0}, missed {w['missed'] or 0}" if w.get("captured") is not None else ""))
     reviewed = [w for w in shown if w["reviewed"]]
     if len(reviewed) >= 2:
         rate = lambda w: w["done"] / w["planned"] if w["planned"] else 0  # noqa: E731

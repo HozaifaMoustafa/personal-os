@@ -15,12 +15,13 @@ Model: use the "Weekly review" row in `models.md` (Opus only if `opus_enabled: t
 
 ## Steps
 
+0. **Front door first:** run `python tools/radar.py --sweep`, so undecided items past their deadline move to `triage/missed.md` (neutral wording). If the capture inbox has items, offer a short `/triage` before planning, so the plan is built only from decided items.
 1. **Collect** (read-only):
    - `python tools/inbox_status.py --json`: open lines, the oldest open item, stale lines.
    - The current and previous entries of `Weekly_Log.md`.
    - Upcoming deadlines in the next 14 days, from lane files (e.g. `lanes/courses/assignments.md`, `lanes/study/revision_plan.md`).
    - The "Review questions" at the top of `Weekly_Log.md`.
-2. **Show** one screen: the oldest 5 open items, the stale items, deadlines in the next 14 days, and last week's goals with their status.
+2. **Show** one screen: the oldest 5 open items, the stale items, the radar (`python tools/radar.py`: due in 7 and 14 days, overdue, parked items due for revisit), active commitments vs the cap (`python tools/triage.py status`), and last week's goals with their status.
 3. **Log what actually happened.** Ask the user. Record facts, not the plan. Each goal is marked done / partly / not done, with a short "why" for anything stuck.
 4. **Review.** Ask the 2–3 most relevant review questions, not all of them.
 5. **Propose next week's plan:** at most 3 outcomes, each tied to an inbox line or a deadline. Carry over unfinished goals only if the user agrees. Propose what to do with each stale line (do / re-date with a reason / drop).
@@ -31,6 +32,9 @@ Model: use the "Weekly review" row in `models.md` (Opus only if `opus_enabled: t
      - `carried_over` = goals moved to next week
      - `oldest_open_days` = from `inbox_status.py`
      - `overdue_touchpoints` = from `inbox_status.py` (0 if the People layer is off)
+     - `captured`, `committed`, `commitments_done`, `parked`, `dropped`, `missed` = from `python tools/triage.py week`
+   - Fill **Intentionally missed** with the `intentionally_missed` list from `triage.py week` (dropped = chosen; missed = the deadline passed). Use plain, neutral wording.
+   - Ask the **Reflection** prompt once ("What did you let go this week, and does it still feel like missing out?") and write the user's one-line answer. Do not answer it for them.
    - Append the new week's entry using the format of the existing entries (heading `## Week YYYY-MM-DD (start → end)`) with the approved goals.
    - Archive done inbox lines: `python tools/inbox_status.py --archive`.
    - Log any lane or goal change in `Decision_Log.md`.

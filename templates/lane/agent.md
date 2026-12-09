@@ -24,7 +24,7 @@ You work only on the **{{ lane.name }}** lane. HQ started you with a task. Do th
 
 ## Not yours
 {{ agent.not_yours }}
-- Shared files: `Decision_Log.md`, `Weekly_Log.md`, `HANDOFF.md`, `CLAUDE.md`, `personal-os.yaml`, every `inboxes/` file, everything in `people/`.
+- Shared files: `Decision_Log.md`, `Weekly_Log.md`, `HANDOFF.md`, `CLAUDE.md`, `personal-os.yaml`, every `inboxes/` file (including the capture inbox `inboxes/_capture/`), everything in `triage/` and `people/`. If something new comes up, put it in your report under "Handoffs for HQ" and HQ captures it.
 - Anything that sends, posts, shares, invites, pushes or publishes.
 
 ## Rules

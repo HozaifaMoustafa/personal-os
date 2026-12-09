@@ -49,3 +49,6 @@ role_keywords: [web developer, front-end developer, full-stack developer, JavaSc
 weekly_questions:
   - What did you deploy or demo this week?
   - Did you check accessibility and performance on your latest page?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Will it change something you deploy?
+  - Is it a durable web fundamental, or a framework trend?

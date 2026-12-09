@@ -50,3 +50,6 @@ weekly_questions:
   - Which experiment did you run, and what did the result change in your plan?
   - Is your validation setup safe from leakage, and how do you know?
   - Which paper or concept could you now explain without notes?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Is this a lasting fundamental, or this week's model release?
+  - Could you reproduce or apply it within two weeks?

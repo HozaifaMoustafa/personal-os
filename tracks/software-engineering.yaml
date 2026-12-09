@@ -49,3 +49,6 @@ role_keywords: [software engineer, software developer, backend engineer, full-st
 weekly_questions:
   - What did you ship or merge this week, with tests?
   - Which algorithm or design topic would you still struggle with in an interview?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Will you ship or merge something because of it?
+  - Does it deepen one stack you already use, or start another?

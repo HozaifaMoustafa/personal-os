@@ -46,3 +46,6 @@ role_keywords: [data scientist, data analyst, machine learning, statistics, expe
 weekly_questions:
   - Which dataset or notebook did you actually finish this week?
   - Which statistics concept would you struggle to explain out loud?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does it end in an analysis or model you could explain to someone?
+  - Is it a new concept, or the same tutorial again in a new wrapper?

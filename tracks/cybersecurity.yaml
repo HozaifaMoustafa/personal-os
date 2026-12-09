@@ -49,3 +49,6 @@ role_keywords: [security analyst, SOC analyst, security engineer, penetration te
 weekly_questions:
   - Which lab or write-up did you finish, and did you only use systems you are authorised to test?
   - Which attack or defence could you now explain to a non-technical person?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Can you practise it legally, in your own lab or an authorised platform?
+  - Does it map to a role or certification you are actually targeting?

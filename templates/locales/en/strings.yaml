@@ -176,5 +176,29 @@ briefs:
     what: "What you actually learned each week, with source and confidence."
     need: Write 3 lines at each weekly review.
     when: Every weekly review.
+  triage_capture_inbox:
+    what: Everything you captured and have not decided on yet. No decisions happen here.
+    need: "Capture freely. Decide with /triage: DO, SCHEDULE, PARK or DROP."
+    when: Triage at least once a week. Undecided items past their deadline move to triage/missed.md.
+  triage_parked:
+    what: "Items you chose to look at again later, each with a revisit date."
+    need: Nothing until the revisit date. The radar tells you when one is due.
+    when: "On each item's revisit date."
+  triage_dropped:
+    what: "Items you chose not to do, each with a one-line reason."
+    need: Nothing. Read it when something you skipped comes up again: you already decided.
+    when: No deadline.
+  triage_missed:
+    what: "Items whose deadline passed before a decision. Recorded, not judged."
+    need: Nothing. The weekly review counts them.
+    when: No deadline.
+  triage_watchlist:
+    what: "The sources you follow (newsletters, pages, channels) and the digest rule."
+    need: List each source once with how often you check it. Remove sources you stopped reading.
+    when: "Monthly, at /system-review."
+  triage_log:
+    what: "An append-only log of capture and triage events, used for the weekly counts."
+    need: Nothing. Do not edit it; it is the record.
+    when: No deadline.
 view_heading: Default view
 filters_heading: Default filters

@@ -28,6 +28,7 @@ sys.path.insert(0, str(TEMPLATE_ROOT / "tools"))
 import _common  # noqa: E402
 import _render  # noqa: E402
 import _yaml  # noqa: E402
+import _fomo  # noqa: E402
 import validate_data  # noqa: E402
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -59,6 +60,8 @@ DEFAULT_ANSWERS: dict = {
     "note_language": "en",
     "stale_after_days": 14,
     "max_parallel_agents": 3,
+    "max_active_commitments": 5,
+    "digest_max_items": 5,
     "write_guard": "on",
     "personal_data_in_git": False,
     "focus": None,  # only for profiles with a focus question
@@ -67,7 +70,7 @@ GITIGNORE_START = "# >>> personal-os: personal data (managed by setup.py) >>>"
 GITIGNORE_END = "# <<< personal-os: personal data <<<"
 PERSONAL_PATHS = [
     "CLAUDE.md", "HANDOFF.md", "Decision_Log.md", "Weekly_Log.md", "personal-os.yaml",
-    "lanes/", "inboxes/", "plans/", "_to_delete/", ".personal-os/",
+    "lanes/", "inboxes/", "triage/", "plans/", "_to_delete/", ".personal-os/",
 ]
 DENY_RULES = [
     "Bash(rm *)", "Bash(rmdir *)", "Bash(unlink *)", "Bash(git rm *)", "Bash(git clean *)",
@@ -204,6 +207,8 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
         raise SetupError("stale_after_days must be at least 1")
     if not 1 <= a["max_parallel_agents"] <= 3:
         raise SetupError("max_parallel_agents must be between 1 and 3")
+    a["max_active_commitments"] = int(a["max_active_commitments"])
+    a["digest_max_items"] = int(a["digest_max_items"])
     a["write_guard"] = str(a["write_guard"]).lower()
     if a["write_guard"] not in ("on", "off"):
         raise SetupError("write_guard must be 'on' or 'off'")
@@ -440,7 +445,9 @@ def week_entry(ctx: dict, start: dt.date, end: dt.date, goals: list[str], metric
         "label": start.isoformat(), "start": start.isoformat(), "end": end.isoformat(),
         "goals": goal_lines,
         **{k: metrics.get(k, "") for k in
-           ("planned", "done", "carried_over", "oldest_open_days", "overdue_touchpoints")},
+           ("planned", "done", "carried_over", "oldest_open_days", "overdue_touchpoints", "captured", "committed",
+            "commitments_done", "parked", "dropped", "missed")},
+        "letting_go": bullets(metrics.get("letting_go"), empty="- "),
     }
     text = _render.render(tmpl, {**ctx, "week": week}, "root/week_entry.md")
     for heading, items in (("### What actually happened", happened),
@@ -449,6 +456,47 @@ def week_entry(ctx: dict, start: dt.date, end: dt.date, goals: list[str], metric
         if items:
             text = text.replace(f"{heading}\n- \n", f"{heading}\n{bullets(items)}\n", 1)
     return text
+
+
+def write_front_door(w: Writer, a: dict, ctx: dict, today: dt.date, seed: dict) -> None:
+    """The FOMO-proof front door: capture inbox, triage state files, watchlist. On in every mode."""
+    import hashlib
+
+    def seed_item(entry: dict, extra: dict | None = None) -> _fomo.Item:
+        captured = today - dt.timedelta(days=int(entry.get("days_ago", 0)))
+        it = _fomo.Item(captured, "user", entry["text"])
+        if entry.get("due_in") is not None:
+            it.markers["due"] = (today + dt.timedelta(days=int(entry["due_in"]))).isoformat()
+        if entry.get("link"):
+            it.markers["link"] = entry["link"]
+        it.markers["id"] = hashlib.sha1(entry["text"].encode("utf-8")).hexdigest()[:6]
+        it.markers.update(extra or {})
+        return it
+
+    captured = [seed_item(e) for e in seed.get("captured") or []]
+    parked = [seed_item(e, {"revisit": (today + dt.timedelta(days=int(e["revisit_in"]))).isoformat(),
+                            "parked": (today - dt.timedelta(days=int(e.get("days_ago", 0)))).isoformat()})
+              for e in seed.get("parked") or []]
+    events = [f"- {it.date.isoformat()} · captured · {it.id} · {it.text}" for it in sorted(captured + parked,
+                                                                                          key=lambda i: i.date)]
+    events += [f"- {it.markers['parked']} · park · {it.id} · {it.text} · revisit {it.markers['revisit']}"
+               for it in parked]
+    rows = [f"| {s['id']} | {s['name']} | {s['type']} | {s.get('where', '-')} | {s.get('every', 'weekly')} | - |"
+            for s in seed.get("watchlist") or []]
+    fctx = {**ctx, "digest_max_items": a["digest_max_items"]}
+    files = [
+        (_fomo.CAPTURE_INBOX, "triage/capture_inbox.md", "\n".join(i.line() for i in captured)),
+        ("triage/parked.md", "triage/parked.md", "\n".join(i.line() for i in parked)),
+        ("triage/dropped.md", "triage/dropped.md", ""),
+        ("triage/missed.md", "triage/missed.md", ""),
+        ("triage/log.md", "triage/log.md", "\n".join(sorted(events))),
+    ]
+    for rel, tmpl, lines in files:
+        w.write(rel, _render.render(load_template(tmpl), {**fctx, "seed_lines": lines}, tmpl))
+    w.keep_dir(_fomo.CAPTURE_ARCHIVE)
+    w.write("triage/watchlist.md", _render.render(
+        load_template("triage/watchlist.md"),
+        {**fctx, "seed_rows": "\n".join(rows) or "| (id) | (name) | newsletter / page / channel | | weekly | |"}))
 
 
 def build_context(a: dict, lanes: list[str], today: dt.date, demo: bool) -> dict:
@@ -479,6 +527,7 @@ def build_context(a: dict, lanes: list[str], today: dt.date, demo: bool) -> dict
             f"- **{lane_defs[l]['name']}**: `lanes/{l}/` · inbox `inboxes/{l}/inbox.md`" for l in lanes),
         "lane_ids": ", ".join(lanes),
         "max_parallel_agents": a["max_parallel_agents"],
+        "max_active_commitments": a["max_active_commitments"],
         "opus_enabled": "yes" if a["opus_enabled"] else "no",
         "model_hq": model_hq,
         "model_escalate": "opus" if a["opus_enabled"] else "sonnet (ask the user before using opus)",
@@ -546,6 +595,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
                                             {**ctx, "first_week": "\n".join(weeks)}, "root/Weekly_Log.md"))
     w.write("plans/README.md", _render.render(load_template("root/plans_README.md"), ctx))
     w.write("_to_delete/README.md", _render.render(load_template("root/to_delete_README.md"), ctx))
+    write_front_door(w, a, ctx, today, seed)
 
     # 3. lanes
     seed_inbox: dict[str, list[str]] = {}
@@ -777,6 +827,10 @@ def interactive(existing: dict | None = None, upgrade: bool = False) -> dict:
         a["main_goal"] = ask("Your main goal right now (one sentence)",
                              load_data("profiles", a["profile"])["default_goal"])
         a["review_day"] = ask("Weekly review day", "friday", WEEKDAYS)
+        print("\nFOMO guard: past this many active commitments, saying yes to something new means")
+        print("choosing what to pause or drop first.")
+        a["max_active_commitments"] = int(ask("Maximum active commitments", "5",
+                                              [str(n) for n in range(1, 21)]))
         print("\nYour notes are personal. By default they are kept out of git (.gitignore).")
         a["personal_data_in_git"] = ask("Version your notes in a PRIVATE git repo? (y/n)", "n", ["y", "n"]) == "y"
         a["note_language"] = ask("Note language", "en", available_locales())

@@ -31,6 +31,12 @@ inbox:
     what: Renew the library card before the exam period
 weeks:
   - weeks_ago: 3
+    captured: 6
+    committed: 2
+    commitments_done: 2
+    parked: 1
+    dropped: 2
+    missed: 1
     goals: [Set up the course list, Finish lab 2]
     happened: [Course list done, Lab 2 done late]
     review: [Lab 2 slipped because the lab sheet was found late]
@@ -41,6 +47,12 @@ weeks:
     oldest_open_days: 3
     overdue_touchpoints: 0
   - weeks_ago: 2
+    captured: 9
+    committed: 3
+    commitments_done: 1
+    parked: 2
+    dropped: 2
+    missed: 2
     goals: [Quiz 3 prep, Start CW2, Weekly review on time]
     happened: [Quiz 3 taken, CW2 not started]
     review: [CW2 stuck because the spec was unclear, so it was asked on the forum]
@@ -51,6 +63,12 @@ weeks:
     oldest_open_days: 8
     overdue_touchpoints: 0
   - weeks_ago: 1
+    captured: 7
+    committed: 2
+    commitments_done: 2
+    parked: 2
+    dropped: 3
+    missed: 0
     goals: [CW2 outline, Hypothesis testing practice, Library card]
     happened: [CW2 outline half done, Two practice sets done]
     review: [Library card ignored again, and it is now stale]
@@ -60,6 +78,65 @@ weeks:
     carried_over: 1
     oldest_open_days: 14
     overdue_touchpoints: 0
+captured:  # 12 fictional items: run /triage on these (days are relative to the run date)
+  - text: Regional hackathon sign-up (teams of 3)
+    days_ago: 3
+    due_in: 4
+    link: https://example.org/hackathon
+  - text: Summer research internship application in the stats department
+    days_ago: 5
+    due_in: 12
+  - text: Free cloud certification voucher offer
+    days_ago: 9
+    due_in: -2
+  - text: New vector database everyone is posting about
+    days_ago: 2
+  - text: Guest lecture on causal inference
+    days_ago: 1
+    due_in: 6
+  - text: Kaggle-style competition on tabular data
+    days_ago: 4
+    due_in: 20
+  - text: Student society committee elections, nomination form
+    days_ago: 6
+    due_in: 2
+  - text: Rewrite my CV in the new trendy template
+    days_ago: 8
+  - text: Online course bundle at a discount
+    days_ago: 10
+    due_in: -1
+    link: https://example.org/bundle
+  - text: Open-source documentation sprint this weekend
+    days_ago: 1
+    due_in: 3
+  - text: Careers fair on campus, register to get the employer list
+    days_ago: 2
+    due_in: 9
+  - text: Reading group on the original transformer paper
+    days_ago: 3
+parked:
+  - text: Learn a second plotting library
+    days_ago: 20
+    revisit_in: -1
+  - text: Start a technical blog
+    days_ago: 12
+    revisit_in: 18
+watchlist:
+  - id: dept-news
+    name: Department newsletter
+    type: newsletter
+    where: email
+    every: weekly
+  - id: careers-board
+    name: University careers board
+    type: page
+    where: careers portal
+    every: weekly
+  - id: ds-community
+    name: Data science community channel
+    type: channel
+    where: chat server
+    every: when I have 15 minutes
 decisions:
   - days_ago: 12
     title: Revision moves to two short sessions a week

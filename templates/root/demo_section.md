@@ -2,6 +2,7 @@
 
 This is a **demo workspace with fictional data** (the person "Alex Demo" does not exist). On the user's first message, run this tour, keeping each step short, and wait for "next" between steps:
 
+0. **FOMO front door (2 minutes):** run `python tools/radar.py --sweep` and explain that two captured items passed their deadline before a decision and moved to `triage/missed.md`, without blame. Then run `/triage` on the 10 remaining captured items, in one or two batches. Ask the fit questions, propose DO / SCHEDULE / PARK / DROP per item, and apply only what the user confirms. The commitment cap is 5. Finally, show `python tools/triage.py week`.
 1. **Inbox status:** run `python tools/inbox_status.py` and explain the columns: open lines, oldest item, stale flags. Point out the stale line and ask what the user would do with it (do it / re-date / drop).
 2. **Trend:** run `python tools/weekly_stats.py` and explain planned vs done and the carried-over count.
 3. **Mini weekly review:** read the newest `Weekly_Log.md` entry and the inboxes, list what is stuck and why, and propose up to 3 outcomes for next week. Ask for approval, and write nothing unless the user says ok.

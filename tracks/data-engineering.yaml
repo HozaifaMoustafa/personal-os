@@ -51,3 +51,6 @@ role_keywords: [data engineer, analytics engineer, ETL, ELT, data pipeline, data
 weekly_questions:
   - Which pipeline or query did you finish and test end to end this week?
   - Could you explain your last data model's grain and keys in two sentences?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does it build a skill that shows up in data engineering postings (SQL, pipelines, modelling)?
+  - Will it produce something you can show (a pipeline, a model, a write-up)?
