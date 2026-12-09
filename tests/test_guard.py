@@ -6,6 +6,7 @@ import sys
 import pytest
 
 import guard
+import setup as setup_mod
 from conftest import ROOT
 
 
@@ -69,15 +70,31 @@ def test_hook_exit_codes(project):
     assert off.returncode == 0
 
 
-def test_settings_json_generated(run_setup):
+def guard_hooks(ws):
+    data = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+    return [h for g in data["hooks"]["PreToolUse"] for h in g["hooks"] if "guard.py" in json.dumps(h)]
+
+
+def test_settings_split_portable_vs_machine_specific(run_setup):
     _, ws = run_setup({"mode": "lite", "tracks": ["data-science"]})
-    data = json.loads((ws / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    assert "Bash(rm *)" in data["permissions"]["deny"]
-    hook = data["hooks"]["PreToolUse"][0]
-    assert hook["matcher"] == "Edit|Write|MultiEdit|NotebookEdit"
-    assert hook["hooks"][0]["args"] == ["${CLAUDE_PROJECT_DIR}/tools/guard.py"]
-    assert hook["hooks"][0]["command"] == sys.executable and Path(sys.executable).is_absolute()
-    assert hook["hooks"][0]["onFailure"] == "block"
+    shared = json.loads((ws / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "Bash(rm *)" in shared["permissions"]["deny"]
+    assert "hooks" not in shared and sys.executable not in json.dumps(shared)  # nothing machine-specific
+    local = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+    group = local["hooks"]["PreToolUse"][0]
+    assert group["matcher"] == "Edit|Write|MultiEdit|NotebookEdit"
+    hook = group["hooks"][0]
+    assert hook["args"] == ["${CLAUDE_PROJECT_DIR}/tools/guard.py"]
+    assert hook["command"] == sys.executable and Path(sys.executable).is_absolute()
+    assert hook["onFailure"] == "block"
+    gitignore = (ws / ".gitignore").read_text(encoding="utf-8").split(setup_mod.GITIGNORE_START)[1]
+    assert ".claude/settings.local.json" in gitignore.splitlines()
+
+
+def test_local_settings_ignored_even_when_versioning_notes(run_setup):
+    _, ws = run_setup({"mode": "lite", "tracks": ["data-science"], "personal_data_in_git": True})
+    block = (ws / ".gitignore").read_text(encoding="utf-8").split(setup_mod.GITIGNORE_START)[1]
+    assert ".claude/settings.local.json" in block.splitlines()
 
 
 def test_settings_merge_keeps_user_settings_and_is_idempotent(run_setup, tmp_path):
@@ -87,26 +104,44 @@ def test_settings_merge_keeps_user_settings_and_is_idempotent(run_setup, tmp_pat
             "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "mine"}]}]},
             "model": "sonnet"}
     (ws / ".claude" / "settings.json").write_text(json.dumps(user), encoding="utf-8")
+    local = {"env": {"X": "1"}, "hooks": {"PreToolUse": [{"matcher": "Read", "hooks": [{"type": "command", "command": "l"}]}]}}
+    (ws / ".claude" / "settings.local.json").write_text(json.dumps(local), encoding="utf-8")
     run_setup({"mode": "lite", "tracks": ["data-science"]})
     data = json.loads((ws / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert data["model"] == "sonnet" and data["permissions"]["allow"] == ["Bash(npm test *)"]
     assert data["permissions"]["deny"][:2] == ["Bash(curl *)", "Bash(rm *)"]
     assert data["permissions"]["deny"].count("Bash(rm *)") == 1 and "Bash(git rm *)" in data["permissions"]["deny"]
     assert data["hooks"]["PreToolUse"][0]["hooks"][0]["command"] == "mine"
-    assert sum("guard.py" in json.dumps(g) for g in data["hooks"]["PreToolUse"]) == 1
+    loc = json.loads((ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+    assert loc["env"] == {"X": "1"} and loc["hooks"]["PreToolUse"][0]["hooks"][0]["command"] == "l"
+    assert len(guard_hooks(ws)) == 1
     assert list((ws / ".personal-os" / "history").glob("*claude_settings.json"))
-    before = (ws / ".claude" / "settings.json").read_bytes()
+    assert list((ws / ".personal-os" / "history").glob("*claude_settings.local.json"))
+    before = [(ws / ".claude" / f).read_bytes() for f in ("settings.json", "settings.local.json")]
     run_setup()
-    assert (ws / ".claude" / "settings.json").read_bytes() == before
+    assert [(ws / ".claude" / f).read_bytes() for f in ("settings.json", "settings.local.json")] == before
+
+
+def test_phase1_guard_entry_moves_out_of_shared_settings(run_setup, tmp_path):
+    ws = tmp_path / "ws"
+    (ws / ".claude").mkdir(parents=True)
+    old = {"permissions": {"deny": ["Bash(rm *)"]}, "hooks": {"PreToolUse": [{
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [{"type": "command", "command": "python3", "args": ["${CLAUDE_PROJECT_DIR}/tools/guard.py"]}]}]}}
+    (ws / ".claude" / "settings.json").write_text(json.dumps(old), encoding="utf-8")
+    run_setup({"mode": "lite", "tracks": ["data-science"]})
+    shared = json.loads((ws / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "hooks" not in shared and "guard.py" not in json.dumps(shared)
+    assert len(guard_hooks(ws)) == 1
 
 
 def test_settings_merge_repairs_moved_interpreter(run_setup, tmp_path):
     _, ws = run_setup({"mode": "lite", "tracks": ["data-science"]})
-    f = ws / ".claude" / "settings.json"
+    f = ws / ".claude" / "settings.local.json"
     f.write_text(f.read_text(encoding="utf-8").replace(json.dumps(sys.executable)[1:-1], "/old/python"),
                  encoding="utf-8")
     run_setup()
-    assert json.loads(f.read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"] == sys.executable
+    assert guard_hooks(ws)[0]["command"] == sys.executable
 
 
 def test_invalid_settings_json_is_left_alone(run_setup, tmp_path, capsys):

@@ -37,7 +37,7 @@ def test_lite_generates_core_files(run_setup):
 
 
 def test_lite_is_sonnet_only_and_has_no_full_features(run_setup):
-    _, ws = run_setup({**LITE, "opus_enabled": True, "shared_lanes": ["x"], "people_enabled": True})
+    _, ws = run_setup({**LITE, "opus_enabled": True, "people_enabled": True})
     cfg = _yaml.load_file(ws / "personal-os.yaml")
     assert cfg["opus_enabled"] is False and cfg["people_enabled"] is False
     assert cfg["shared_lanes"] == [] and cfg["connectors"] == []
@@ -297,3 +297,92 @@ def test_multiple_tracks_get_one_file_each(run_setup):
     assert (ws / "lanes" / "skills" / "track_cybersecurity.md").exists()
     questions = (ws / "Weekly_Log.md").read_text(encoding="utf-8")
     assert "Which experiment did you run" in questions and "authorised to test" in questions
+
+
+def test_graduate_focus_question_changes_lite_lanes(run_setup, tmp_path):
+    _, ws = run_setup({**GRAD, "mode": "lite", "focus": "research"})
+    assert sorted(p.name for p in (ws / "lanes").iterdir()) == ["admin", "jobs", "research"]
+    assert _yaml.load_file(ws / "personal-os.yaml")["focus"] == "research"
+    _, ws2 = run_setup({**GRAD, "mode": "lite"}, target=tmp_path / "ws2")
+    assert _yaml.load_file(ws2 / "personal-os.yaml")["focus"] == "job-search"
+    assert sorted(p.name for p in (ws2 / "lanes").iterdir()) == ["admin", "jobs", "portfolio"]
+
+
+def test_focus_is_data_driven_from_the_profile():
+    profile = _yaml.load_file(ROOT / "profiles" / "graduate.yaml")
+    for name, opt in profile["focus"]["options"].items():
+        lanes = setup_mod.lanes_for({**setup_mod.DEFAULT_ANSWERS, "profile": "graduate", "mode": "lite",
+                                     "focus": name})
+        assert lanes == opt["lite_lanes"]
+    assert "focus" not in _yaml.load_file(ROOT / "profiles" / "student.yaml")
+
+
+@pytest.mark.parametrize("bad,message", [
+    ({"focus": "research"}, "focus: profile 'student' has no focus question"),
+    ({"profile": "graduate", "focus": "travel"}, "focus: 'travel' is not one of job-search, research"),
+    ({"tracks": "data-science"}, "tracks: expected list, got str"),
+    ({"people": [{"name": "A"}]}, "people[0].type: required field is missing"),
+    ({"stale_after_days": 0}, "stale_after_days: 0 is below the minimum 1"),
+    ({"colour": "blue"}, "colour: unknown field"),
+    ({"write_guard": "maybe"}, "write_guard: 'maybe' is not one of on, off"),
+    ({"shared_lanes": ["admin"]}, "shared_lanes[0]: 'admin' is not a shared lane"),
+])
+def test_answers_schema_gives_exact_field_errors(run_setup, capsys, bad, message):
+    code, _ = run_setup({**LITE, **bad})
+    assert code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_validate_data_cli_checks_answers_files(tmp_path, capsys):
+    import validate_data
+    good, bad = tmp_path / "good.yaml", tmp_path / "bad.json"
+    good.write_text("profile: graduate\nfocus: research\ntracks: [ai-ml]\n", encoding="utf-8")
+    bad.write_text('{"mode": "medium"}', encoding="utf-8")
+    assert validate_data.main(["--answers", str(good)]) == 0
+    assert validate_data.main(["--answers", str(bad)]) == 1
+    assert "mode: 'medium' is not one of lite, full" in capsys.readouterr().out
+
+
+def test_saved_config_is_valid_answers(run_setup):
+    import validate_data
+    _, ws = run_setup({**GRAD, "mode": "full"})
+    assert validate_data.Validator(ROOT).validate_answers(_yaml.load_file(ws / "personal-os.yaml")) == []
+
+
+def test_student_ai_policy_field_is_generated(run_setup):
+    _, ws = run_setup(LITE)
+    courses = (ws / "lanes" / "courses" / "courses.md").read_text(encoding="utf-8")
+    assert "- **AI policy:** (EMPTY:" in courses
+    for agent in ("courses", "study"):
+        text = (ws / ".claude" / "agents" / f"{agent}.md").read_text(encoding="utf-8")
+        assert "read the course's **AI policy** field in `lanes/courses/courses.md`" in text
+        assert "If it is empty, stop and ask the user" in text
+    assert "read that course's **AI policy** field" in (ws / "PROTOCOL.md").read_text(encoding="utf-8")
+
+
+def test_research_citation_accuracy_rule_is_generated(run_setup):
+    _, ws = run_setup({**GRAD, "mode": "full"})
+    agent = (ws / ".claude" / "agents" / "research.md").read_text(encoding="utf-8")
+    assert "**Citation accuracy:** never invent a reference" in agent
+    assert "Mark each one CONFIRMED or MISSING" in agent
+    citations = (ws / "lanes" / "research" / "citations.md").read_text(encoding="utf-8")
+    assert "never invent a reference" in citations and "## Could not verify" in citations
+    assert "## 12. Citation accuracy" in (ws / "PROTOCOL.md").read_text(encoding="utf-8")
+
+
+def test_no_profile_has_two_application_owners():
+    """Exactly one lane may own application records, whatever shared lanes are enabled."""
+    import itertools
+    import validate_data
+    v = validate_data.Validator(ROOT)
+    shared = [s for s in setup_mod.available("lane_types") if _yaml.load_file(ROOT / "lane_types" / f"{s}.yaml")["shared"]]
+    for profile_id in setup_mod.available("profiles"):
+        profile = _yaml.load_file(ROOT / "profiles" / f"{profile_id}.yaml")
+        views = profile.get("shared_lane_views") or {}
+        for n in range(len(shared) + 1):
+            for combo in itertools.combinations(shared, n):
+                for mode in ("lite", "full"):
+                    a = {**setup_mod.DEFAULT_ANSWERS, "profile": profile_id, "mode": mode,
+                         "shared_lanes": list(combo) if mode == "full" else []}
+                    owners = v.owners(setup_mod.lanes_for(a), views, "applications")
+                    assert len(owners) <= 1, (profile_id, mode, combo, owners)

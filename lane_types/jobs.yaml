@@ -10,6 +10,7 @@ files:
   - lane/jobs/applications.md
   - lane/jobs/interviews.md
   - lane/jobs/offers.md
+owns: [applications]  # the one application tracker for this profile
 track_fields: [role_keywords, interview_topics, projects]
 agent:
   tools: [Read, Glob, Grep, Edit, Write]

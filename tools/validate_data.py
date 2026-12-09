@@ -11,6 +11,7 @@ file and the exact field, e.g. `tracks/x.yaml: topics[2].stage: expected int, go
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -150,10 +151,41 @@ class Validator:
             extra(data, errors)
         return [f"{rel}: {e}" for e in errors]
 
+    def lane(self, lane_id: str) -> dict:
+        return _yaml.load_file(self.root / "lane_types" / f"{lane_id}.yaml")
+
+    def owners(self, lanes: list[str], views: dict, record: str) -> list[str]:
+        """Lanes that own a record kind, taking each shared lane's view into account."""
+        out = []
+        for lane_id in lanes:
+            lt = self.lane(lane_id)
+            owns = lt.get("owns") or []
+            view = views.get(lane_id)
+            if view and lt.get("views", {}).get(view):
+                owns = lt["views"][view].get("owns") or []
+            if record in owns:
+                out.append(lane_id)
+        return out
+
     def _cross_profile(self, data: dict, errors: list[str]) -> None:
         missing = [l for l in data["lite_lanes"] if l not in data["lanes"]]
         if missing:
             errors.append(f"lite_lanes: {', '.join(missing)} not in lanes")
+        focus = data.get("focus")
+        if focus:
+            if focus["default"] not in focus["options"]:
+                errors.append(f"focus.default: '{focus['default']}' is not one of the options")
+            for name, opt in focus["options"].items():
+                extra = [l for l in opt["lite_lanes"] if l not in data["lanes"]]
+                if extra:
+                    errors.append(f"focus.options.{name}.lite_lanes: {', '.join(extra)} not in lanes")
+        # One owner of application records, whatever shared lanes the user enables.
+        shared = sorted(p.stem for p in (self.root / "lane_types").glob("*.yaml") if self.lane(p.stem).get("shared"))
+        views = data.get("shared_lane_views") or {}
+        owners = self.owners(list(data["lanes"]) + shared, views, "applications")
+        if len(owners) > 1:
+            errors.append(f"applications are owned by more than one lane ({', '.join(owners)}); "
+                          "exactly one lane may own application records")
         for lane in data.get("shared_lane_views") or {}:
             lt = _yaml.load_file(self.root / "lane_types" / f"{lane}.yaml")
             if not lt.get("shared"):
@@ -175,23 +207,68 @@ class Validator:
         if data.get("views") and not data["shared"]:
             errors.append("views: only shared lanes have views")
 
+    def validate_answers(self, data: Any, label: str = "answers") -> list[str]:
+        """Validate setup answers (or personal-os.yaml) against schemas/answers.yaml."""
+        if not isinstance(data, dict):
+            return [f"{label}: the answers must be a mapping"]
+        errors: list[str] = []
+        self.check(self.schema("answers"), data, "", errors)
+        if not errors:
+            self._cross_answers(data, errors)
+        return [f"{label}: {e}" for e in errors]
+
+    def _cross_answers(self, data: dict, errors: list[str]) -> None:
+        lang = data.get("note_language")
+        if lang and not (self.root / "templates" / "locales" / lang / "strings.yaml").is_file():
+            langs = sorted(p.parent.name for p in (self.root / "templates" / "locales").glob("*/strings.yaml"))
+            errors.append(f"note_language: '{lang}' is not one of {', '.join(langs)}")
+        focus = data.get("focus")
+        if focus:
+            profile = _yaml.load_file(self.root / "profiles" / f"{data.get('profile', 'student')}.yaml")
+            options = (profile.get("focus") or {}).get("options") or {}
+            if not options:
+                errors.append(f"focus: profile '{profile['id']}' has no focus question")
+            elif focus not in options:
+                errors.append(f"focus: '{focus}' is not one of {', '.join(options)}")
+        for key in ("shared_lanes", "extra_lanes"):
+            for i, lane in enumerate(data.get(key) or []):
+                shared = bool(self.lane(lane).get("shared"))
+                if key == "shared_lanes" and not shared:
+                    errors.append(f"{key}[{i}]: '{lane}' is not a shared lane")
+
     def validate_all(self) -> dict[str, list[str]]:
         results: dict[str, list[str]] = {}
         for folder in KINDS:
             for path in sorted((self.root / folder).glob("*.yaml")):
                 results[f"{folder}/{path.name}"] = self.validate_file(path)
+        for path in sorted((self.root / "examples").glob("*/answers.yaml")):
+            rel = path.relative_to(self.root).as_posix()
+            try:
+                results[rel] = self.validate_answers(_yaml.load_file(path), rel)
+            except _yaml.YAMLError as exc:
+                results[rel] = [f"{rel}: {exc}"]
         return results
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", type=Path, help="specific files (default: all data files)")
+    ap.add_argument("--answers", type=Path, action="append", default=[],
+                    help="validate a setup answers file (.yaml or .json) or personal-os.yaml")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     args = ap.parse_args(argv)
     _common.safe_stdout()
     v = Validator(args.root.resolve())
-    if args.files:
+    if args.files or args.answers:
         results = {str(f): v.validate_file(f.resolve()) for f in args.files}
+        for f in args.answers:
+            try:
+                text = f.read_text(encoding="utf-8")
+                data = json.loads(text) if f.suffix.lower() == ".json" else _yaml.loads(text, str(f))
+            except (OSError, ValueError) as exc:
+                results[str(f)] = [f"{f}: {exc}"]
+                continue
+            results[str(f)] = v.validate_answers(data, str(f))
     else:
         results = v.validate_all()
     bad = {k: e for k, e in results.items() if e}

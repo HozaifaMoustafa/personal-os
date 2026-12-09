@@ -61,6 +61,7 @@ DEFAULT_ANSWERS: dict = {
     "max_parallel_agents": 3,
     "write_guard": "on",
     "personal_data_in_git": False,
+    "focus": None,  # only for profiles with a focus question
 }
 GITIGNORE_START = "# >>> personal-os: personal data (managed by setup.py) >>>"
 GITIGNORE_END = "# <<< personal-os: personal data <<<"
@@ -73,7 +74,7 @@ DENY_RULES = [
     "Bash(del *)", "Bash(rd *)", "PowerShell(Remove-Item *)",
 ]
 GUARD_ARG = "${CLAUDE_PROJECT_DIR}/tools/guard.py"
-KNOWN_KEYS = set(DEFAULT_ANSWERS) | {"template_version", "created", "demo"}
+KNOWN_KEYS = set(DEFAULT_ANSWERS) | {"template_version", "created", "demo", "extra_lanes"}
 
 
 class SetupError(Exception):
@@ -160,9 +161,9 @@ def _as_list(value) -> list:
 def normalize(raw: dict) -> tuple[dict, list[str]]:
     """Validate answers and fill defaults. Returns (answers, warnings)."""
     warnings: list[str] = []
-    unknown = sorted(set(raw) - KNOWN_KEYS)
-    if unknown:
-        warnings.append(f"ignoring unknown answer keys: {', '.join(unknown)}")
+    errors = validate_data.Validator(TEMPLATE_ROOT).validate_answers(raw)
+    if errors:
+        raise SetupError("invalid answers:\n  " + "\n  ".join(errors))
     a = dict(DEFAULT_ANSWERS)
     a.update({k: v for k, v in raw.items() if k in KNOWN_KEYS and v is not None})
     for key in ("tracks", "shared_lanes", "connectors"):
@@ -178,8 +179,11 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
             raise SetupError(f"{key} must be a weekday name, got '{a[key]}'")
     if str(a["profile"]) not in available("profiles"):
         raise SetupError(f"unknown profile '{a['profile']}'. Available: {', '.join(available('profiles'))}")
+    profile = load_data("profiles", a["profile"])
     if not a.get("main_goal"):
-        a["main_goal"] = load_data("profiles", a["profile"])["default_goal"]
+        a["main_goal"] = profile["default_goal"]
+    if profile.get("focus"):
+        a["focus"] = a.get("focus") or profile["focus"]["default"]
     if not a["tracks"]:
         tracks = available("tracks")
         if not tracks:
@@ -226,7 +230,10 @@ def normalize(raw: dict) -> tuple[dict, list[str]]:
 
 def lanes_for(a: dict) -> list[str]:
     profile = load_data("profiles", a["profile"])
-    base = profile["lite_lanes"] if a["mode"] == "lite" else profile["lanes"]
+    base = profile["lanes"]
+    if a["mode"] == "lite":
+        focus = profile.get("focus")
+        base = focus["options"][a.get("focus") or focus["default"]]["lite_lanes"] if focus else profile["lite_lanes"]
     lanes: list[str] = []
     for lane in list(base) + list(a["shared_lanes"]) + list(a.get("extra_lanes", [])):
         if lane not in lanes:
@@ -483,7 +490,9 @@ def build_context(a: dict, lanes: list[str], today: dt.date, demo: bool) -> dict
 
 def config_text(a: dict, today: dt.date) -> str:
     data = {"template_version": template_version(), "created": a.get("created") or today.isoformat()}
-    data.update({k: a[k] for k in DEFAULT_ANSWERS})
+    data.update({k: a[k] for k in DEFAULT_ANSWERS if not (k == "focus" and a[k] is None)})
+    if a.get("extra_lanes"):
+        data["extra_lanes"] = list(a["extra_lanes"])
     if a.get("demo"):
         data["demo"] = True
     header = (
@@ -585,6 +594,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
             }}, "lane/agent.md"))
 
     w.merge_json(".claude/settings.json", settings_data(), merge_settings)
+    w.merge_json(".claude/settings.local.json", local_settings_data(), merge_local_settings)
     w.ensure_block(".gitignore", GITIGNORE_START, GITIGNORE_END, gitignore_body(a))
 
     # 4. demo decisions, CLAUDE.md lanes region, Decision Log for upgrades, config
@@ -622,36 +632,57 @@ def guard_handler() -> dict:
     return {"type": "command", "command": sys.executable, "args": [GUARD_ARG], "onFailure": "block"}
 
 
+def _is_guard(handler: dict) -> bool:
+    return any(str(x).replace("\\", "/").endswith("tools/guard.py") for x in handler.get("args", []))
+
+
 def settings_data() -> dict:
-    return {
-        "permissions": {"deny": list(DENY_RULES)},
-        "hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [guard_handler()]}]},
-    }
+    """Shared, portable project settings (safe to commit): the delete deny-list."""
+    return {"permissions": {"deny": list(DENY_RULES)}}
+
+
+def local_settings_data() -> dict:
+    """Machine-specific settings (gitignored): the guard hook with this machine's Python path."""
+    return {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit",
+                                      "hooks": [guard_handler()]}]}}
 
 
 def merge_settings(current: dict) -> dict:
-    """Add our deny rules and guard hook to existing settings. Never removes anything."""
-    perms = current.setdefault("permissions", {})
-    deny = perms.setdefault("deny", [])
+    """Add the deny rules to .claude/settings.json; move an older guard hook out of it."""
+    deny = current.setdefault("permissions", {}).setdefault("deny", [])
     deny.extend(r for r in DENY_RULES if r not in deny)
+    groups = (current.get("hooks") or {}).get("PreToolUse")
+    if groups:  # Phase 1 workspaces kept the guard here; it now lives in settings.local.json
+        for g in groups:
+            g["hooks"] = [h for h in g.get("hooks", []) if not _is_guard(h)]
+        current["hooks"]["PreToolUse"] = [g for g in groups if g.get("hooks")]
+        if not current["hooks"]["PreToolUse"]:
+            del current["hooks"]["PreToolUse"]
+        if not current["hooks"]:
+            del current["hooks"]
+    return current
+
+
+def merge_local_settings(current: dict) -> dict:
+    """Add or repair the guard hook in .claude/settings.local.json. Never removes anything."""
     groups = current.setdefault("hooks", {}).setdefault("PreToolUse", [])
-    ours = [h for g in groups for h in g.get("hooks", [])
-            if any(str(a).replace("\\", "/").endswith("tools/guard.py") for a in h.get("args", []))]
+    ours = [h for g in groups for h in g.get("hooks", []) if _is_guard(h)]
     if ours:
         for h in ours:  # repair: interpreter moved, or an older entry without onFailure
             h.update(guard_handler())
     else:
-        groups.append(settings_data()["hooks"]["PreToolUse"][0])
+        groups.append(local_settings_data()["hooks"]["PreToolUse"][0])
     return current
 
 
 def gitignore_body(a: dict) -> str:
     if a["personal_data_in_git"]:
         return ("# You chose to version your notes: keep this repository PRIVATE.\n"
-                "# people/ stays ignored whatever you choose.\npeople/*\n!people/_TEMPLATES/")
+                "# people/ and machine-specific settings stay ignored whatever you choose.\n"
+                "people/*\n!people/_TEMPLATES/\n.claude/settings.local.json")
     return ("# Your notes, logs and inboxes stay on this computer by default.\n"
             "# To version them, use a PRIVATE repo and set personal_data_in_git: true in personal-os.yaml,\n"
-            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/")
+            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/\n.claude/settings.local.json")
 
 
 def append_decision(w: Writer, today: dt.date, title: str, decision: str, why: str, owner: str) -> None:
@@ -711,6 +742,11 @@ def interactive(existing: dict | None = None, upgrade: bool = False) -> dict:
         print("Full = all profile lanes, shared lanes, connectors, People layer, optional Opus.")
         a["mode"] = ask("Mode", "lite", ["lite", "full"])
         a["profile"] = ask("Profile", "student", available("profiles"))
+        focus = load_data("profiles", a["profile"]).get("focus")
+        if focus:
+            for key, opt in focus["options"].items():
+                print(f"  {key}: {opt['label']}")
+            a["focus"] = ask(focus["question"], focus["default"], list(focus["options"]))
         tracks = available("tracks")
         a["tracks"] = ask_multi("Track(s)", tracks, tracks[:1])
     else:

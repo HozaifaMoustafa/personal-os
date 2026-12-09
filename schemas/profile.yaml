@@ -35,6 +35,34 @@ fields:
     items:
       type: slug
       ref: lane_types
+  focus:
+    type: map
+    description: Optional setup question that changes the Lite lanes (graduate - job search or research).
+    fields:
+      question:
+        type: str
+        required: true
+      default:
+        type: slug
+        required: true
+      options:
+        type: map
+        required: true
+        values:
+          type: map
+          fields:
+            label:
+              type: str
+              required: true
+            lite_lanes:
+              type: list
+              required: true
+              min_items: 2
+              max_items: 3
+              unique: true
+              items:
+                type: slug
+                ref: lane_types
   shared_lane_views:
     type: map
     description: Default view per shared lane, e.g. opportunities -> internships.

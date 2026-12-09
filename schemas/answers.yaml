@@ -1,0 +1,93 @@
+# Schema for setup answers: answers.yaml / answers.json given to `setup.py --answers`,
+# and the saved workspace config personal-os.yaml. Every key is optional; setup fills defaults.
+type: map
+fields:
+  name:
+    type: str
+    description: First name or nickname. Stays on this computer.
+  timezone:
+    type: str
+  week_start:
+    type: str
+    enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+  mode:
+    type: str
+    enum: [lite, full]
+  profile:
+    type: slug
+    ref: profiles
+  focus:
+    type: slug
+    description: Only for profiles that define a focus question (e.g. graduate - job-search or research).
+  tracks:
+    type: list
+    min_items: 1
+    unique: true
+    items:
+      type: slug
+      ref: tracks
+  shared_lanes:
+    type: list
+    unique: true
+    items:
+      type: slug
+      ref: lane_types
+  extra_lanes:
+    type: list
+    unique: true
+    description: Lanes added later with /add-lane.
+    items:
+      type: slug
+      ref: lane_types
+  connectors:
+    type: list
+    unique: true
+    items:
+      type: slug
+      ref: connectors
+  people_enabled:
+    type: bool
+  people:
+    type: list
+    items:
+      type: map
+      fields:
+        name:
+          type: str
+          required: true
+        type:
+          type: slug
+          required: true
+          ref: people_types
+        cadence_days:
+          type: int
+          min: 1
+          max: 365
+  opus_enabled:
+    type: bool
+  main_goal:
+    type: str
+  review_day:
+    type: str
+    enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+  note_language:
+    type: slug
+  stale_after_days:
+    type: int
+    min: 1
+    max: 365
+  max_parallel_agents:
+    type: int
+    min: 1
+    max: 3
+  write_guard:
+    type: str
+    enum: ["on", "off"]
+  personal_data_in_git:
+    type: bool
+  template_version:
+    type: str
+  created:
+    type: str
+  demo:
+    type: bool

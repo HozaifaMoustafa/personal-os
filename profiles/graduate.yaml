@@ -5,6 +5,16 @@ description: Recent graduate or final-year master's/PhD student in a computer sc
 default_goal: Land a full-time role in my field while keeping research and the portfolio moving.
 lanes: [research, jobs, portfolio, skills, admin]
 lite_lanes: [jobs, portfolio, admin]
+focus:
+  question: Is your focus right now the job search or research?
+  default: job-search
+  options:
+    job-search:
+      label: Job search (Lite lanes - jobs, portfolio, admin)
+      lite_lanes: [jobs, portfolio, admin]
+    research:
+      label: Research (Lite lanes - jobs, research, admin)
+      lite_lanes: [jobs, research, admin]
 # shared_lane_views (opportunities: full-time) arrives with the shared lanes in Phase 3.
 weekly_prompts:
   - Which application or follow-up is waiting on you, not on them?

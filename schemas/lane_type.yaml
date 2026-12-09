@@ -42,6 +42,13 @@ fields:
     items:
       type: str
       field_of: track
+  owns:
+    type: list
+    unique: true
+    description: Record kinds this lane is the single owner of. Shared lanes declare it per view instead.
+    items:
+      type: str
+      enum: [applications]
   views:
     type: map
     description: Shared lanes only. One entry per view (e.g. internships, full-time).
