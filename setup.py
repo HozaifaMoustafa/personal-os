@@ -35,6 +35,8 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 MAX_DEFAULT_LANES = 6
 LANES_START = "<!-- personal-os:lanes:start -->"
 LANES_END = "<!-- personal-os:lanes:end -->"
+CONNECTORS_START = "<!-- personal-os:connectors:start -->"
+CONNECTORS_END = "<!-- personal-os:connectors:end -->"
 
 # Files and folders copied into a --target workspace so it is self-contained.
 RUNTIME_ITEMS = [
@@ -499,6 +501,20 @@ def write_front_door(w: Writer, a: dict, ctx: dict, today: dt.date, seed: dict) 
         {**fctx, "seed_rows": "\n".join(rows) or "| (id) | (name) | newsletter / page / channel | | weekly | |"}))
 
 
+def connectors_table(a: dict) -> str:
+    if not a["connectors"]:
+        return ("No connectors are on. Everything works without them: paste content in and use /capture. "
+                "See `python tools/check_connectors.py --all`.")
+    rows = ["| Connector | Can (read-only by default) | Drafts only | Fallback |", "|---|---|---|---|"]
+    for cid in a["connectors"]:
+        c = load_data("connectors", cid)
+        rows.append(f"| {c['name']} (`{cid}`) | {'; '.join(c['capabilities'][:2])} | "
+                    f"{'; '.join(c['permissions']['drafts']) or '-'} | {c['fallback'].split('. ')[0].rstrip('.')}. |")
+    rows.append("")
+    rows.append("Which path is active (connector or fallback): `python tools/check_connectors.py`.")
+    return "\n".join(rows)
+
+
 def build_context(a: dict, lanes: list[str], today: dt.date, demo: bool) -> dict:
     profile = load_data("profiles", a["profile"])
     tracks = [load_data("tracks", t) for t in a["tracks"]]
@@ -523,6 +539,7 @@ def build_context(a: dict, lanes: list[str], today: dt.date, demo: bool) -> dict
         "tracks_label": ", ".join(t["name"] for t in tracks),
         "today": today.isoformat(),
         "lanes_table": "\n".join(rows),
+        "connectors_table": connectors_table(a),
         "lanes_list": "\n".join(
             f"- **{lane_defs[l]['name']}**: `lanes/{l}/` · inbox `inboxes/{l}/inbox.md`" for l in lanes),
         "lane_ids": ", ".join(lanes),
@@ -664,6 +681,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
                      f"- **Why:** {dec['why']}\n- **Alternatives:** {dec.get('alternatives', '-')}\n"
                      f"- **Owner:** {a['name']}\n")
     w.replace_region("CLAUDE.md", LANES_START, LANES_END, ctx["lanes_table"])
+    w.replace_region("CLAUDE.md", CONNECTORS_START, CONNECTORS_END, ctx["connectors_table"])
     if previous is not None:
         added = [l for l in lanes if l not in lanes_for(previous)]
         changes = []
@@ -671,6 +689,12 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
             changes.append(f"mode {previous.get('mode')} → {a['mode']}")
         if added:
             changes.append("added lanes: " + ", ".join(added))
+        on = [c for c in a["connectors"] if c not in (previous.get("connectors") or [])]
+        off = [c for c in (previous.get("connectors") or []) if c not in a["connectors"]]
+        if on:
+            changes.append("connectors on: " + ", ".join(on))
+        if off:
+            changes.append("connectors off: " + ", ".join(off))
         new_tracks = [t for t in a["tracks"] if t not in previous.get("tracks", [])]
         if new_tracks:
             changes.append("added tracks: " + ", ".join(new_tracks))
@@ -738,10 +762,10 @@ def gitignore_body(a: dict) -> str:
     if a["personal_data_in_git"]:
         return ("# You chose to version your notes: keep this repository PRIVATE.\n"
                 "# people/ and machine-specific settings stay ignored whatever you choose.\n"
-                "people/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/")
+                "people/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/\n.mcp.json")
     return ("# Your notes, logs and inboxes stay on this computer by default.\n"
             "# To version them, use a PRIVATE repo and set personal_data_in_git: true in personal-os.yaml,\n"
-            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/")
+            "# then re-run `python setup.py`.\n" + "\n".join(PERSONAL_PATHS) + "\npeople/*\n!people/_TEMPLATES/\n.claude/settings.local.json\nlanes/_archived/\n.mcp.json")
 
 
 def append_decision(w: Writer, today: dt.date, title: str, decision: str, why: str, owner: str) -> None:
@@ -869,6 +893,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="show what would be written; write nothing")
     ap.add_argument("--demo", action="store_true", help="fictional sample workspace (default ./demo-workspace)")
     ap.add_argument("--upgrade", action="store_true", help="Lite -> Full, or add lanes/tracks; never loses data")
+    ap.add_argument("--enable-connector", action="append", default=[], metavar="ID",
+                    help="turn a connector on (Full mode; used by /connectors); repeatable")
+    ap.add_argument("--disable-connector", action="append", default=[], metavar="ID",
+                    help="turn a connector off (nothing is deleted); repeatable")
     ap.add_argument("--add-lane", action="append", default=[], metavar="LANE",
                     help="add a lane to an existing workspace (used by /add-lane); repeatable")
     ap.add_argument("--today", help=argparse.SUPPRESS)  # YYYY-MM-DD, for tests and demos
@@ -890,6 +918,28 @@ def main(argv: list[str] | None = None) -> int:
         existing = _common.load_config(target) if target.exists() else {}
         previous = None
 
+        if raw is None and (args.enable_connector or args.disable_connector):
+            if not existing:
+                raise SetupError("connectors need an existing workspace (personal-os.yaml); run setup first")
+            if existing.get("mode") != "full":
+                raise SetupError("connectors are a Full-mode feature: run `python setup.py --upgrade` first")
+            current = list(existing.get("connectors") or [])
+            for cid in args.enable_connector:
+                load_data("connectors", cid)
+                if cid in current:
+                    print(f"Connector '{cid}' is already on.")
+                else:
+                    current.append(cid)
+                    print(f"Turning on connector '{cid}' (read-only by default; drafts only; "
+                          "nothing is sent without your 'send').")
+            for cid in args.disable_connector:
+                if cid in current:
+                    current.remove(cid)
+                    print(f"Turning off connector '{cid}'. Its fallback is used from now on.")
+                else:
+                    print(f"Connector '{cid}' was not on.")
+            raw = {**existing, "connectors": current}
+            previous = existing
         if raw is None and args.add_lane:
             if not existing:
                 raise SetupError("--add-lane needs an existing workspace (personal-os.yaml)")

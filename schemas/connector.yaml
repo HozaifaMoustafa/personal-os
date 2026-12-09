@@ -1,0 +1,115 @@
+# Schema for connectors/*.yaml (optional external tools; every connector is OFF by default).
+type: map
+fields:
+  id:
+    type: slug
+    required: true
+  name:
+    type: str
+    required: true
+  purpose:
+    type: str
+    required: true
+  kind:
+    type: str
+    required: true
+    enum: [claude-ai-connector, mcp-server, local-files, local-tool]
+    description: How Claude Code reaches it. claude-ai-connector = added at claude.ai, shown in /mcp.
+  lanes:
+    type: list
+    required: true
+    min_items: 1
+    unique: true
+    description: Lanes whose work it supports. Results still enter through the capture inbox.
+    items:
+      type: slug
+      ref: lane_types
+  capabilities:
+    type: list
+    required: true
+    min_items: 1
+    items:
+      type: str
+  permissions:
+    type: map
+    required: true
+    fields:
+      default:
+        type: str
+        required: true
+        enum: [read-only]
+      drafts:
+        type: list
+        required: true
+        description: The only writes allowed without "send", and they must be drafts.
+        items:
+          type: str
+      needs_send:
+        type: list
+        required: true
+        description: Actions that need the user's explicit "send" for each single action.
+        items:
+          type: str
+      never:
+        type: list
+        required: true
+        min_items: 1
+        items:
+          type: str
+  entry_point:
+    type: str
+    required: true
+    enum: [capture, none]
+    description: capture = everything it brings in is added to inboxes/_capture/ via tools/capture.py --source <id>.
+  setup_steps:
+    type: list
+    required: true
+    min_items: 1
+    items:
+      type: str
+  connection_test:
+    type: str
+    required: true
+  fallback:
+    type: str
+    required: true
+  privacy_notes:
+    type: list
+    required: true
+    min_items: 1
+    items:
+      type: str
+  docs:
+    type: list
+    required: true
+    min_items: 1
+    description: Official Claude Code documentation pages this file relies on (https://code.claude.com/docs/...).
+    items:
+      type: str
+  checked_on:
+    type: str
+    required: true
+    description: Date the docs were last checked (YYYY-MM-DD).
+  settings:
+    type: map
+    allow_extra: true
+    description: Connector-specific defaults (e.g. follow_up_after_days).
+  scheduled_tasks:
+    type: list
+    description: Only for scheduled reminders. Each task states exactly what it does.
+    items:
+      type: map
+      fields:
+        id:
+          type: slug
+          required: true
+        when:
+          type: str
+          required: true
+        does:
+          type: str
+          required: true
+        writes:
+          type: str
+          required: true
+          enum: [nothing]

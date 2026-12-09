@@ -1,0 +1,33 @@
+# Connector: OFF by default. Enable with `python setup.py --enable-connector google-drive`.
+id: google-drive
+name: Google Drive and Sheets
+purpose: Read notes and trackers you keep in Drive or Sheets. An optional mirror; the local folder stays the source of truth.
+kind: claude-ai-connector
+lanes: [courses, study, research, jobs, opportunities]
+capabilities:
+  - Search Drive for a file by name and read its text (notes, a reading list, a tracker sheet)
+  - Compare a Sheet tracker with the matching local lane file and list differences
+permissions:
+  default: read-only
+  drafts:
+    - "A proposed mirror update, shown as a diff in the chat, never written to Drive automatically"
+  needs_send:
+    - Writing to any Drive file or Sheet (one explicit "send" per file)
+  never:
+    - Sharing files or changing permissions
+    - Moving files to the trash
+    - Treating the Drive copy as the source of truth over the local folder
+entry_point: capture
+setup_steps:
+  - Check whether Google Drive is offered as a connector in your claude.ai account at claude.ai/customize/connectors (or in the Anthropic Directory at claude.ai/directory) and connect it there.
+  - Log in to Claude Code with the same claude.ai account (`/login`), and confirm in `/mcp` that it is listed and connected.
+  - Run `python setup.py --enable-connector google-drive`, then ask HQ to run the connection test.
+connection_test: "HQ searches Drive for one file name you give and shows only its title and last-modified date (read-only), then records `python tools/check_connectors.py --record google-drive ok` (or failed, with a note)."
+fallback: "No connector: export the Sheet or document as CSV or Markdown, put it anywhere in the folder, and ask HQ to read it. New items found in it go through /capture and /triage."
+privacy_notes:
+  - The local folder is the source of truth. Drive content is read, compared and captured, never synced automatically in either direction.
+  - No tokens or file contents are stored in the repository, except lines you approve as captures.
+docs:
+  - https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claude-ai
+  - https://code.claude.com/docs/en/mcp  # section "Find and build MCP servers" (Anthropic Directory)
+checked_on: "2026-12-09"

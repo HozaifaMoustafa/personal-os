@@ -34,9 +34,28 @@ HEADER = (
 )
 
 
+class AlreadyCaptured(_fomo.FomoError):
+    pass
+
+
+class DigestLimit(_fomo.FomoError):
+    pass
+
+
 def capture(root: Path, text: str, today, deadline: str | None = None, link: str | None = None,
-            source: str = "user") -> _fomo.Item:
+            source: str = "user", ref: str | None = None) -> _fomo.Item:
+    """Append one capture line. Items from a connector or watchlist source (source != user)
+    carry [src ...] and an optional [ref ...] hash, and are limited to digest_max_items per source per day."""
     week_start = _fomo.settings(root)["week_start"]
+    source = source if source.replace("-", "").isalnum() else "user"
+    ref_h = _fomo.ref_hash(ref) if ref else None
+    if ref_h and ref_h in _fomo.known_refs(root):
+        raise AlreadyCaptured(f"already captured (ref {ref_h}); nothing added")
+    if source != "user":
+        limit = _fomo.settings(root)["digest"]
+        if _fomo.captured_today_from(root, source, today) >= limit:
+            raise DigestLimit(f"digest limit reached for source '{source}' today ({limit} items); "
+                              "the rest are counted, not captured")
     clean, due, found_link = _fomo.split_dictated(text, today, week_start)
     if not clean:
         raise _fomo.FomoError("nothing to capture: the text is empty")
@@ -48,15 +67,20 @@ def capture(root: Path, text: str, today, deadline: str | None = None, link: str
     link = link or found_link
     if link and any(c in link for c in " []"):
         raise _fomo.FomoError("the link must not contain spaces or square brackets")
-    item = _fomo.Item(today, source if source.replace("-", "").isalnum() else "user", clean)
+    item = _fomo.Item(today, "user", clean)
     if due:
         item.markers["due"] = due.isoformat()
     if link:
         item.markers["link"] = link
+    if source != "user":
+        item.markers["src"] = source
+    if ref_h:
+        item.markers["ref"] = ref_h
     item.markers["id"] = _fomo.new_id(root, clean)
     path = root / _fomo.CAPTURE_INBOX
     _fomo.append_line(path, item.line(), HEADER)
-    _fomo.log_event(root, today, "captured", item.id, clean, f"due {due.isoformat()}" if due else "")
+    detail = " · ".join(x for x in (f"due {due.isoformat()}" if due else "", f"source {source}") if x)
+    _fomo.log_event(root, today, "captured", item.id, clean, detail)
     return item
 
 
@@ -65,7 +89,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("text", nargs="+", help="what arrived; use '-' to read from standard input")
     ap.add_argument("--deadline", "--due", dest="deadline", help="YYYY-MM-DD or 'friday', 'in 2 weeks', '20 December'")
     ap.add_argument("--link", help="a URL to keep with the item (never opened)")
-    ap.add_argument("--source", default="user", help="where it came from, e.g. a watchlist source id")
+    ap.add_argument("--source", default="user",
+                    help="where it came from: a connector id (gmail, google-calendar) or a watchlist source id")
+    ap.add_argument("--ref", help="external id (thread, event); stored only as a short hash to skip duplicates")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--today", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
@@ -74,7 +100,14 @@ def main(argv: list[str] | None = None) -> int:
     if text.strip() == "-":
         text = sys.stdin.read()
     try:
-        item = capture(args.root.resolve(), text, _common.today(args.today), args.deadline, args.link, args.source)
+        item = capture(args.root.resolve(), text, _common.today(args.today), args.deadline, args.link, args.source,
+                       args.ref)
+    except AlreadyCaptured as exc:
+        print(f"skipped: {exc}")
+        return 0
+    except DigestLimit as exc:
+        print(f"skipped: {exc}", file=sys.stderr)
+        return 4
     except _fomo.FomoError as exc:
         print(f"capture error: {exc}", file=sys.stderr)
         return 2

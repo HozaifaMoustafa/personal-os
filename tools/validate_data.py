@@ -218,6 +218,20 @@ class Validator:
                               "topics must be in learning order")
                 break
 
+    def _cross_connector(self, data: dict, errors: list[str]) -> None:
+        for i, url in enumerate(data["docs"]):
+            if not url.startswith("https://code.claude.com/docs/"):
+                errors.append(f"docs[{i}]: '{url}' is not an official Claude Code docs page (https://code.claude.com/docs/...)")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", data["checked_on"]):
+            errors.append(f"checked_on: '{data['checked_on']}' must be YYYY-MM-DD")
+        if data["kind"] != "local-tool" and data["entry_point"] != "capture":
+            errors.append("entry_point: connectors that bring data in must use 'capture' "
+                          "(everything enters through inboxes/_capture/)")
+        secretish = re.compile(r"(Bearer\s+(?!YOUR_|<)[A-Za-z0-9._-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})")
+        for i, step in enumerate(data["setup_steps"]):
+            if secretish.search(step):
+                errors.append(f"setup_steps[{i}]: looks like a real credential; use a placeholder such as YOUR_TOKEN")
+
     def _cross_lane_type(self, data: dict, errors: list[str]) -> None:
         if data.get("views") and not data["shared"]:
             errors.append("views: only shared lanes have views")

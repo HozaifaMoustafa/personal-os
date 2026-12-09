@@ -1,0 +1,35 @@
+# Connector: OFF by default. Enable with `python setup.py --enable-connector github`.
+id: github
+name: GitHub
+purpose: Read repos, issues and pull requests for the Projects and Portfolio lanes.
+kind: mcp-server
+lanes: [projects, portfolio]
+capabilities:
+  - List your repositories and their recent activity
+  - Read issues and pull requests, including review comments
+  - Capture open issues assigned to you as items for /triage
+permissions:
+  default: read-only
+  drafts:
+    - Issue or comment text drafted in the chat or in the lane folder, not posted
+  needs_send:
+    - Creating an issue, a comment or a pull request (one explicit "send" each)
+  never:
+    - Pushing commits, merging, closing or deleting anything
+    - Changing repository settings or visibility
+entry_point: capture
+setup_steps:
+  - "Create a fine-grained personal access token at github.com/settings/personal-access-tokens with read-only access to the repositories you want. Keep it out of this folder."
+  - "Add the server with your token in an environment variable, not in a file in this folder: claude mcp add --transport http github https://api.githubcopilot.com/mcp/ --header \"Authorization: Bearer YOUR_GITHUB_PAT\" (local scope is the default, which keeps it in ~/.claude.json, outside the repository)."
+  - Run `/mcp` in Claude Code and check that the github row shows a checkmark.
+  - Run `python setup.py --enable-connector github`, then ask HQ to run the connection test.
+connection_test: "HQ lists the names of your 3 most recently updated repositories (read-only), then records `python tools/check_connectors.py --record github ok` (or failed, with a note)."
+fallback: "No connector: paste an issue list or PR description into the chat, or use the web page yourself. New work goes through /capture and /triage."
+privacy_notes:
+  - Never put the token in .mcp.json or any file in this folder. Use local scope (the default) or an environment variable, as the MCP docs describe.
+  - Code, issues and comments are read during the session. Only lines you approve are captured.
+docs:
+  - https://code.claude.com/docs/en/mcp  # section "Example: Connect to GitHub for code reviews"
+  - https://code.claude.com/docs/en/mcp#local-scope
+  - https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json
+checked_on: "2026-12-09"

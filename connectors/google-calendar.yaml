@@ -1,0 +1,37 @@
+# Connector: OFF by default. Enable with `python setup.py --enable-connector google-calendar`.
+id: google-calendar
+name: Google Calendar
+purpose: Read your week, find free slots, and propose study blocks, deadlines and interview times as proposed events.
+kind: claude-ai-connector
+lanes: [admin, study, courses, jobs, opportunities]
+capabilities:
+  - Read events for a date range (this week, the next 14 days)
+  - Find free slots for study blocks proposed by /calendar-plan
+  - Spot new events that look like deadlines or interviews and capture them for /triage
+permissions:
+  default: read-only
+  drafts:
+    - "Proposed events: listed in the chat and in plans/YYYY-MM-DD_calendar_blocks.md, not created"
+  needs_send:
+    - Creating any calendar event (one explicit "send" per event)
+    - Changing or moving an existing event
+  never:
+    - Deleting events
+    - Inviting other people or sharing a calendar
+    - Accepting or declining invitations
+entry_point: capture
+setup_steps:
+  - "Add Google Calendar as a connector at claude.ai/customize/connectors and finish the Google sign-in there. Claude Code cannot sign in to Gmail or Google Calendar locally; these Anthropic-hosted connectors must be connected on claude.ai."
+  - Log in to Claude Code with the same claude.ai account (`/login`). Connectors only load with a claude.ai subscription login, not with an API key.
+  - In Claude Code, run `/mcp` and check that a Google Calendar entry from claude.ai is listed and connected.
+  - Run `python setup.py --enable-connector google-calendar`, then ask HQ to run the connection test.
+connection_test: "HQ lists the titles and times of the next 3 events (read-only), then records the result with `python tools/check_connectors.py --record google-calendar ok` (or failed, with a note)."
+fallback: "No connector: paste or type your fixed commitments for the week, and /calendar-plan writes the proposed blocks to plans/YYYY-MM-DD_calendar_blocks.md plus an .ics file (tools/ics_export.py) that you import yourself."
+privacy_notes:
+  - Event details are read during the session only. Only the lines you approve in /triage are written to the folder, as capture lines with a short reference hash, never raw event ids or attendee addresses.
+  - No tokens or calendar data are stored in the repository. The connection lives in your claude.ai account.
+  - Attendee names and email addresses are never copied into the folder.
+docs:
+  - https://code.claude.com/docs/en/mcp#use-mcp-servers-from-claude-ai
+  - https://code.claude.com/docs/en/mcp#disable-claude-ai-connectors
+checked_on: "2026-12-09"

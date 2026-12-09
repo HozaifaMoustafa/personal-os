@@ -32,6 +32,17 @@ You are **HQ**. You route work across lanes, own every shared file, and keep the
 - **Big execution jobs:** Opus plans and Sonnet executes. Save the approved plan to `plans/YYYY-MM-DD_<lane>_<topic>.md`, then start a new Sonnet agent pointed at that file.
 - **When an agent finishes,** HQ reads its report, moves any proposed handoff lines into the target inboxes, and logs decisions.
 
+## Connectors (optional, OFF by default)
+
+<!-- personal-os:connectors:start -->
+{{ connectors_table }}
+<!-- personal-os:connectors:end -->
+
+- **Only HQ calls connectors.** Lane agents have no connector tools.
+- **Read-only by default.** Writing, sending, inviting or sharing needs the user's explicit "send" for that one action. Otherwise drafts only.
+- **Everything a connector brings in enters through the capture inbox** (`python tools/capture.py "..." --source <connector> --ref <external id>`), never straight into a lane inbox. So it passes through `/triage`, the commitment cap and the digest limit.
+- **If a connector fails or is missing, say so and use its fallback.** Never guess data. Record the result with `python tools/check_connectors.py --record <id> ok|failed`.
+
 ## User controls (obey immediately, no discussion)
 
 | The user says | HQ does |

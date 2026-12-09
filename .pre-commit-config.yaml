@@ -1,0 +1,10 @@
+# pre-commit hooks for personal-os. Install once: pip install pre-commit && pre-commit install
+# Without pre-commit, run the same check by hand: python tools/check_secrets.py <files>
+repos:
+  - repo: local
+    hooks:
+      - id: personal-os-secrets
+        name: personal-os - no secrets, no contact data, nothing under people/
+        entry: python tools/check_secrets.py
+        language: python
+        pass_filenames: true

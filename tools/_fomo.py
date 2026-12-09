@@ -34,7 +34,7 @@ WATCHLIST = "triage/watchlist.md"
 DEFAULT_CAP = 5
 DEFAULT_DIGEST = 5
 
-MARKER_RE = re.compile(r"\s*\[(due|link|id|revisit|parked|dropped|missed|triaged|this-week|done)(?:[ :]([^\]]*))?\]\s*$")
+MARKER_RE = re.compile(r"\s*\[(due|link|src|ref|id|revisit|parked|dropped|missed|triaged|this-week|done)(?:[ :]([^\]]*))?\]\s*$")
 URL_RE = re.compile(r"(https?://[^\s\]]+|www\.[^\s\]]+)", re.I)
 MONTHS = {m: i for i, m in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
@@ -217,7 +217,8 @@ class Item:
 
     def line(self) -> str:
         parts = [f"- [{self.date.isoformat()} . from {self.source}] {self.text}"]
-        for key in ("due", "link", "id", "this-week", "revisit", "parked", "dropped", "missed", "triaged", "done"):
+        for key in ("due", "link", "src", "ref", "id", "this-week", "revisit", "parked", "dropped", "missed",
+                    "triaged", "done"):
             if key in self.markers:
                 v = self.markers[key]
                 if key == "dropped":
@@ -354,3 +355,22 @@ def week_bounds(day: dt.date, week_start: str) -> tuple[dt.date, dt.date]:
     offset = (day.weekday() - WEEKDAYS.index(week_start)) % 7
     start = day - dt.timedelta(days=offset)
     return start, start + dt.timedelta(days=6)
+
+
+def ref_hash(external_id: str) -> str:
+    """A short, one-way reference for an external item (email thread, event): never the raw id."""
+    return hashlib.sha1(external_id.strip().encode("utf-8")).hexdigest()[:8]
+
+
+def known_refs(root: Path) -> set[str]:
+    refs = set()
+    paths = [root / CAPTURE_INBOX, *[root / p for p in STATE_FILES.values()], *(root / "inboxes").rglob("*.md")]
+    for f in paths:
+        for it in read_items(f):
+            if it.markers.get("ref"):
+                refs.add(it.markers["ref"])
+    return refs
+
+
+def captured_today_from(root: Path, source: str, today: dt.date) -> int:
+    return sum(1 for d, ev, _i, rest in events(root) if d == today and ev == "captured" and f"source {source}" in rest)

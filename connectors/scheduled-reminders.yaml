@@ -1,0 +1,50 @@
+# Connector: OFF by default. Enable with `python setup.py --enable-connector scheduled-reminders`.
+id: scheduled-reminders
+name: Scheduled reminders
+purpose: Weekly review reminder, a deadline digest before assignments are due, and follow-ups some days after an application.
+kind: local-tool
+lanes: [courses, jobs, opportunities, admin]
+capabilities:
+  - "tools/reminders.py prints the reminders that are due today, read-only"
+  - "tools/reminders.py --tasks prints every scheduled task and exactly what it does"
+permissions:
+  default: read-only
+  drafts: []
+  needs_send:
+    - Nothing. Reminders only print; acting on one is a normal HQ conversation.
+  never:
+    - Writing, sending or posting anything
+    - Running any other command
+entry_point: none
+settings:
+  deadline_digest_days: 3
+  follow_up_after_days: 7
+scheduled_tasks:
+  - id: weekly-review
+    when: "Your review_day from personal-os.yaml, 09:00 local time"
+    does: Prints "Weekly review today" with the number of open captures, active commitments and items due in 7 days.
+    writes: nothing
+  - id: deadline-digest
+    when: Every day, 08:00 local time
+    does: "Prints assignments (lanes/courses/assignments.md) and [due] items due within deadline_digest_days that are not submitted or done."
+    writes: nothing
+  - id: application-follow-up
+    when: Every day, 08:00 local time
+    does: "Prints applications with status 'applied' whose applied date is at least follow_up_after_days ago (lanes/jobs/applications.md or lanes/opportunities/internships.md)."
+    writes: nothing
+setup_steps:
+  - "Run it by hand at any time: python tools/reminders.py (or python tools/reminders.py --tasks to see exactly what each task does)."
+  - "Inside a Claude Code session: ask for a one-time or recurring reminder, or use /loop, which schedules session-scoped tasks (they stop when the session ends and expire after 30 days)."
+  - "Across restarts with local files: a Desktop scheduled task in the Claude desktop app, or your system scheduler. Example cron line (Linux, macOS): 0 8 * * * cd /path/to/your/folder && python3 tools/reminders.py >> .personal-os/reminders.log 2>&1. On Windows, use Task Scheduler with: python tools\\reminders.py"
+  - "GitHub Actions: only if you version your notes in a PRIVATE repository (personal_data_in_git: true); a workflow can run python tools/reminders.py on a schedule and show the output in the run log. It cannot read files that are gitignored."
+  - Run `python setup.py --enable-connector scheduled-reminders`.
+connection_test: "Run python tools/reminders.py --tasks and python tools/reminders.py; both print and exit 0. Then python tools/check_connectors.py --record scheduled-reminders ok."
+fallback: "Without a scheduler, /weekly and the radar (python tools/radar.py) show the same information when you open a session."
+privacy_notes:
+  - Reminders only read your local files and print. Nothing leaves the computer unless you set up a GitHub Actions run yourself, and that only sees files you committed.
+docs:
+  - https://code.claude.com/docs/en/scheduled-tasks
+  - https://code.claude.com/docs/en/desktop-scheduled-tasks
+  - https://code.claude.com/docs/en/routines
+  - https://code.claude.com/docs/en/github-actions
+checked_on: "2026-12-09"

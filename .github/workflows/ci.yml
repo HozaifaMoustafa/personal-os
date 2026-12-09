@@ -21,12 +21,19 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Validate data files
         run: python tools/validate_data.py
+      - name: Secrets, contact data and people/ check (same check as the pre-commit hook)
+        run: python tools/check_secrets.py --all
       - name: Run tests (includes the full profile x track x mode matrix)
         run: python -m pytest -q
       - name: Demo setup smoke test
         run: python setup.py --demo --target "${{ runner.temp }}/demo"
       - name: Example answers smoke test
         run: python setup.py --answers examples/graduate-data-engineering/answers.yaml --target "${{ runner.temp }}/grad"
+      - name: Connectors on the example (status, fallback, reminders)
+        run: |
+          python tools/check_connectors.py --root "${{ runner.temp }}/grad" --all
+          python tools/reminders.py --root "${{ runner.temp }}/grad" --tasks
+          python tools/reminders.py --root "${{ runner.temp }}/grad"
       - name: Inbox status on the demo
         run: python tools/inbox_status.py --root "${{ runner.temp }}/demo"
       - name: Front door on the demo (capture, triage, radar, weekly counts)

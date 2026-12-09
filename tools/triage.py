@@ -215,7 +215,7 @@ def commit(root: Path, today: dt.date, item_id: str, lane: str, schedule: bool, 
         archive_capture(root, _fomo.Item(item.date, item.source, item.text, dict(item.markers)), today,
                         f"{verdict} -> {lane}")
     lane_item = _fomo.Item(today, "triage", item.text,
-                           {k: v for k, v in item.markers.items() if k in ("due", "link", "id")})
+                           {k: v for k, v in item.markers.items() if k in ("due", "link", "src", "ref", "id")})
     if schedule:
         lane_item.markers["this-week"] = ""
     _fomo.append_line(target, lane_item.line())

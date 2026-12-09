@@ -1,0 +1,33 @@
+# Connector: OFF by default. Enable with `python setup.py --enable-connector notes-import`.
+id: notes-import
+name: Notion or Obsidian note import
+purpose: Optional one-way import of notes from Notion or an Obsidian vault into the capture inbox.
+kind: mcp-server
+lanes: [courses, study, research, learning-log]
+capabilities:
+  - "Notion: search pages and read a page's text through the Notion MCP server"
+  - "Obsidian: read Markdown files from a vault folder on this computer (no server needed; HQ reads the folder you name)"
+  - Turn selected notes into capture lines, or summaries in a lane folder after /triage
+permissions:
+  default: read-only
+  drafts:
+    - Summaries written to a lane folder only after the item was triaged as DO
+  needs_send:
+    - Writing to Notion or into the Obsidian vault (one explicit "send" each)
+  never:
+    - Deleting or moving pages or vault files
+    - Continuous sync in either direction
+entry_point: capture
+setup_steps:
+  - "Notion: claude mcp add --transport http notion https://mcp.notion.com/mcp, then run /mcp and finish the sign-in."
+  - "Obsidian: no server. Tell HQ the vault folder path once; HQ reads it with its normal file tools, read-only."
+  - Run `python setup.py --enable-connector notes-import`, then ask HQ to run the connection test.
+connection_test: "Notion: HQ shows the titles of 3 pages matching a word you give. Obsidian: HQ lists 3 file names from the vault folder. Then `python tools/check_connectors.py --record notes-import ok` (or failed, with a note)."
+fallback: "No connector: copy the note text into the chat, or export it as Markdown into the folder, and use /capture."
+privacy_notes:
+  - The vault path and page ids stay on this computer. Only lines you approve are captured.
+  - No tokens are stored in the repository.
+docs:
+  - https://code.claude.com/docs/en/mcp#option-1-add-a-remote-http-server
+  - https://code.claude.com/docs/en/mcp#local-scope
+checked_on: "2026-12-09"

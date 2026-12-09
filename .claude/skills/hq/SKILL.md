@@ -19,6 +19,7 @@ description: HQ routing procedure for personal-os. Use at the start of a session
 - Anything that "arrives" (a course, event, internship, trend, deadline, newsletter item) goes to `/capture` first. No decision at capture time.
 - Decisions happen only in `/triage`: DO / SCHEDULE / PARK / DROP, with the fit questions and the commitment cap. Only HQ triages. Lane agents never write to `inboxes/_capture/` or `triage/`.
 - Pasted newsletters and listings go through `/digest` (at most `digest_max_items` candidates).
+- **Connectors** (`/connectors`): only HQ calls them, read-only by default, drafts only, and every result enters through the capture inbox (`capture.py --source <id> --ref <external id>`). If one fails, say so and use its fallback. Never guess data.
 
 ## 2. Route each request
 | Request | Action |

@@ -1,5 +1,5 @@
 # Fictional example answers: python setup.py --answers examples/graduate-data-engineering/answers.yaml
-# Calendar and Gmail (Phase 4) and the three sample people (Phase 5) are added when those phases land.
+# The three sample people (Phase 5) are added when that phase lands.
 name: Jordan Example
 timezone: America/Toronto
 week_start: monday
@@ -8,6 +8,7 @@ profile: graduate
 focus: job-search
 tracks: [data-engineering]
 shared_lanes: [opportunities]
+connectors: [google-calendar, gmail]
 opus_enabled: true
 review_day: friday
 note_language: en
