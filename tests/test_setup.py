@@ -140,9 +140,10 @@ def test_generated_files_use_lf_only(run_setup):
         assert b"\r\n" not in data, rel
 
 
-def test_demo_mode(tmp_path):
+def test_demo_mode(tmp_path, capsys):
     ws = tmp_path / "demo"
     assert setup_mod.main(["--demo", "--target", str(ws), "--today", "2026-12-09"]) == 0
+    assert ", updated 0, skipped 0 existing" in capsys.readouterr().out  # a fresh demo skips nothing
     cfg = _yaml.load_file(ws / "personal-os.yaml")
     assert cfg["demo"] is True and cfg["mode"] == "lite"
     assert "Guided first session" in (ws / "CLAUDE.md").read_text(encoding="utf-8")

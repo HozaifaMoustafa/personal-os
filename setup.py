@@ -301,6 +301,8 @@ class Writer:
 
     def write(self, rel: str, text: str) -> bool:
         p = self.path(rel)
+        if rel in self.created:
+            return False  # written earlier in this run (e.g. a demo file replacing the template): not a skip
         if p.exists():
             self.skipped.append(rel)
             return False
@@ -327,7 +329,8 @@ class Writer:
     def append(self, rel: str, text: str) -> None:
         if not self.dry_run:
             _common.append_text(self.path(rel), text)
-        self.updated.append(rel)
+        if rel not in self.created and rel not in self.updated:
+            self.updated.append(rel)  # appending to a file created in this run is part of creating it
 
     def replace_region(self, rel: str, start: str, end: str, body: str) -> None:
         """Refresh a machine-owned region between markers; the rest is untouched."""
