@@ -401,6 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd == "list":
             items = list_items(root, today)
+            total = len(items)
             if args.batch:
                 items = items[: max(1, min(args.size, 99))]
                 _common.write_text(root / BATCH_FILE, json.dumps(
@@ -409,7 +410,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps([{"id": i.id, "captured": i.date.isoformat(), "text": i.text,
                                    "due": i.markers.get("due"), "link": i.markers.get("link")} for i in items], indent=2))
             else:
-                print(f"{len(items)} undecided item(s)." if items else "Capture inbox is empty.")
+                if not items:
+                    print("Capture inbox is empty.")
+                elif args.batch:
+                    print(f"Batch of {len(items)} (of {total} undecided), oldest deadline first:")
+                else:
+                    print(f"{total} undecided item(s).")
                 for n, i in enumerate(items, start=1):
                     due = f"due {i.due.isoformat()} ({(i.due - today).days:+d}d)" if i.due else "no deadline"
                     num = f"{n}. " if args.batch else ""

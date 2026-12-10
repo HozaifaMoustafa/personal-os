@@ -479,6 +479,7 @@ def test_numbered_batch_and_id_prefixes(ws, capsys):
     assert triage.main(["--root", str(ws), "--today", TODAY, "list", "--batch"]) == 0
     out = capsys.readouterr().out
     assert f"1. [{items[0].id}]" in out and f"3. [{items[2].id}]" in out
+    assert "Batch of 3 (of 3 undecided)" in out
     assert triage.main(["--root", str(ws), "--today", TODAY, "drop", "2", "--reason", "not now"]) == 0
     assert _fomo.read_items(ws / "triage" / "dropped.md")[0].id == items[1].id
     # numbers keep pointing at the same items after other verdicts
