@@ -11,7 +11,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-362%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-375%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
@@ -265,6 +265,7 @@ python setup.py --enable-connector gmail      # Full mode; Gmail and Calendar ar
 | `tools/reminders.py` | Due reminders (read-only) |
 | `tools/ics_export.py` | Calendar blocks → `.ics` |
 | `tools/validate_data.py` | Validate every YAML file |
+| `tools/ui_server.py` | Optional local API for a web UI |
 
 </td></tr>
 </table>
@@ -282,7 +283,7 @@ personal-os/
 ├── tools/                   # every tool works without Claude
 ├── .claude/skills/          # /hq /triage /weekly /capture ...
 ├── examples/                # fictional demo and example answers
-└── tests/                   # 362 tests, run on Linux, macOS and Windows
+└── tests/                   # 375 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:
 CLAUDE.md  PROTOCOL.md  HANDOFF.md  Decision_Log.md  Weekly_Log.md  models.md  personal-os.yaml
@@ -290,6 +291,17 @@ lanes/<lane>/   inboxes/<lane>/inbox.md   inboxes/_capture/   triage/   .claude/
 ```
 
 Every generated file opens with a three-line brief: **What it is · What I need from you · By when.**
+
+---
+
+## 🖥️ Optional: local server for a web UI
+
+`python tools/ui_server.py` starts a small JSON API on `http://127.0.0.1:8765`. It is for an optional web UI and nothing else needs it:
+
+- **This computer only.** It listens on 127.0.0.1 and refuses requests with a foreign `Host` (protects against DNS rebinding).
+- **Changes need a token**, printed at start and new every run. POSTs from unknown origins are refused.
+- **Same rules as the command line.** Every read and change calls the same Python functions as the tools, so the commitment cap, validation and logging apply unchanged. It never writes Markdown on its own.
+- **No outbound network calls.** It serves the built UI from `ui/dist/` when one exists.
 
 ---
 
