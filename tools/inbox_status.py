@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common  # noqa: E402
+import _people  # noqa: E402
 
 DEFAULT_STALE_DAYS = 14
 
@@ -77,6 +78,7 @@ def status(root: Path, today: dt.date, stale_days: int | None = None) -> dict:
     cfg = _common.load_config(root)
     stale_days = stale_days or int(cfg.get("stale_after_days") or DEFAULT_STALE_DAYS)
     lanes = {lane: scan_inbox(path, today, stale_days) for lane, path in lane_inboxes(root)}
+    people = [_people.touchpoint(p, today) for p in _people.people(root)]
     open_total = sum(l["open"] for l in lanes.values())
     ages = [l["oldest_age_days"] for l in lanes.values() if l["oldest_age_days"] is not None]
     return {
@@ -84,7 +86,10 @@ def status(root: Path, today: dt.date, stale_days: int | None = None) -> dict:
         "fomo": fomo_summary(root, today),
         "stale_after_days": stale_days,
         "lanes": lanes,
+        "people": people,
         "totals": {
+            "overdue_touchpoints": sum(1 for p in people if p["overdue"]),
+            "i_owe_them": sum(len(p["i_owe_them"]) for p in people),
             "open": open_total,
             "stale": sum(len(l["stale"]) for l in lanes.values()),
             "oldest_open_days": max(ages) if ages else 0,
@@ -147,6 +152,17 @@ def format_report(data: dict) -> str:
         out += [f"  [{lane}] {s['date']} ({s['age_days']}d, from {s['from']}) {s['what']}" for lane, s in stale]
     if t["done_waiting_archive"]:
         out += ["", f"{t['done_waiting_archive']} done line(s) waiting: run with --archive to move them."]
+    people = data.get("people") or []
+    if people:
+        t2 = data["totals"]
+        out += ["", f"People: {len(people)} · overdue touchpoints {t2['overdue_touchpoints']} · "
+                    f"things you owe {t2['i_owe_them']} (details: python tools/people.py overdue)"]
+        for p in people:
+            if p["overdue"]:
+                out.append(f"  {p['name']}: last contact {p['last_contact']}, "
+                           f"{p['overdue_by_days']}d past the {p['cadence_days']}-day rhythm")
+            for owe in p["i_owe_them"]:
+                out.append(f"  {p['name']}: you owe them: {owe}")
     f = data.get("fomo") or {}
     if f:
         out += ["", f"Front door: {f['undecided']} undecided capture(s) (/triage) · commitments "

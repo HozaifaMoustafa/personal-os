@@ -1,0 +1,54 @@
+# Schema for people_types/*.yaml (a kind of relationship). Adding a type needs only a new YAML file.
+type: map
+fields:
+  id:
+    type: slug
+    required: true
+  name:
+    type: str
+    required: true
+  description:
+    type: str
+    required: true
+  default_cadence_days:
+    type: int
+    required: true
+    min: 1
+    max: 365
+    description: How often you want to be in touch; a touchpoint is overdue after this many days.
+  inbox_sections:
+    type: list
+    required: true
+    min_items: 1
+    unique: true
+    description: The tags used in this person's inbox, in display order.
+    items:
+      type: str
+      enum: [to-discuss, i-owe-them, they-owe-me, waiting-on]
+  prep_checklist:
+    type: list
+    required: true
+    min_items: 2
+    description: What /prep checks before a meeting with this kind of person.
+    items:
+      type: str
+  followup_rules:
+    type: map
+    required: true
+    fields:
+      draft_after_meeting_days:
+        type: int
+        required: true
+        min: 0
+        max: 30
+      nudge_if_no_reply_days:
+        type: int
+        required: true
+        min: 1
+        max: 60
+  suggested_channels:
+    type: list
+    required: true
+    min_items: 1
+    items:
+      type: str

@@ -1,0 +1,15 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: mentor
+name: Mentor
+description: Someone more experienced who advises you on your studies or career.
+default_cadence_days: 30
+inbox_sections: [to-discuss, i-owe-them, they-owe-me, waiting-on]
+prep_checklist:
+  - What changed since the last conversation (one or two lines from the log)
+  - The one decision you want advice on
+  - Updates on anything they suggested last time
+  - Anything you promised to send (i-owe-them)
+followup_rules:
+  draft_after_meeting_days: 1
+  nudge_if_no_reply_days: 10
+suggested_channels: [email, video call, in person]

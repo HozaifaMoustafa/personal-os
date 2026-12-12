@@ -128,7 +128,18 @@ Connectors are external tools (Gmail, Google Calendar, Google Drive and Sheets, 
 - **Failure:** if a connector fails or is not available, HQ says so and uses the fallback. Never guess data. `python tools/check_connectors.py` shows which path is active, based on the last recorded connection test.
 - **No credentials in the folder:** no tokens, passwords, email addresses or calendar data are written to the repository. `.mcp.json`, `.claude/settings.local.json`, `.personal-os/` and credential files are gitignored. `python tools/check_secrets.py` (the pre-commit hook) blocks secrets, contact data and `people/` from commits.
 
-## 17. Safety nets (and their limits)
+## 17. People (optional)
+
+For people you are in regular touch with (mentor, supervisor or advisor, teammates, study partner, recruiter, collaborator).
+
+- **Files:** each person has `people/<slug>/` with `profile.md` (relationship type, preferred channel, cadence, the notes you choose to write), `inbox.md` (open lines tagged `to-discuss`, `i-owe-them`, `they-owe-me`, `waiting-on`) and `log.md` (dated one-line summaries). Relationship types live in `people_types/*.yaml`; adding a type needs only a new YAML file.
+- **Who writes:** only HQ writes `people/`, through `python tools/people.py`. Lane agents never write there (the write guard blocks them). A lane can hand off to a person with `- to person <slug>: ...`, and HQ routes it.
+- **One way in:** connector results about a person (a Gmail thread, a Calendar meeting) enter through the capture inbox with `--person <slug>`. `/triage` routes them to that person. Only `i-owe-them` lines count toward the commitment cap.
+- **`/prep` and `/followup`** read only that person's files, their relationship type, and lane lines that mention them (`python tools/people.py context <slug>`). Follow-ups are drafts only.
+- **Touchpoints:** a touchpoint is overdue when the last contact (the newest log date) is older than the cadence. Overdue touchpoints and open `i-owe-them` lines show in `inbox_status.py` and in the weekly review.
+- **Privacy:** `people/` is gitignored (only `people/_TEMPLATES/` may be committed), and the pre-commit check blocks anything else under `people/`. Store only what the user chooses to write. Never infer or store sensitive personal attributes about anyone (health, religion, politics, finances, family, and similar), and never store passwords or private contact secrets.
+
+## 18. Safety nets (and their limits)
 
 These catch mistakes. They are **not guarantees**, and the rules above still apply.
 

@@ -1,0 +1,15 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: supervisor-or-advisor
+name: Supervisor or advisor
+description: Your thesis, project or academic supervisor or advisor.
+default_cadence_days: 14
+inbox_sections: [to-discuss, i-owe-them, they-owe-me, waiting-on]
+prep_checklist:
+  - Progress since the last meeting, with evidence (drafts, results, figures marked CONFIRMED or ASSUMPTION)
+  - Blockers and the specific help you need
+  - Deadlines in the next 4 weeks (radar)
+  - Agreed actions from last time and their status
+followup_rules:
+  draft_after_meeting_days: 1
+  nudge_if_no_reply_days: 5
+suggested_channels: [email, scheduled meeting]

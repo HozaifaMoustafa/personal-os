@@ -1,0 +1,15 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: recruiter-or-hiring-manager
+name: Recruiter or hiring manager
+description: A recruiter or hiring manager for a role you applied to or are considering.
+default_cadence_days: 10
+inbox_sections: [to-discuss, i-owe-them, they-owe-me, waiting-on]
+prep_checklist:
+  - The role, the stage you are at, and the next step they described (Job Pipeline)
+  - Three examples from your projects that match the posting
+  - Your questions about the role, team and process
+  - Anything you promised to send (CV version, portfolio link)
+followup_rules:
+  draft_after_meeting_days: 1
+  nudge_if_no_reply_days: 7
+suggested_channels: [email, phone, professional network]

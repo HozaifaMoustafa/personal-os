@@ -18,4 +18,4 @@ description: Turn the approved weekly plan into proposed calendar blocks (study 
 4. **The user approves or edits the table.** Then:
    - Write the approved blocks to `plans/YYYY-MM-DD_calendar_blocks.md`, and run `python tools/ics_export.py` on them to create the `.ics` file (the fallback, always available).
    - With the connector on: creating each event in Google Calendar needs the user's explicit **"send" for that event**. Never invite anyone, and never change or delete existing events.
-5. New events found in the calendar that look like deadlines or interviews (and are not yet in the folder) are captured with `python tools/capture.py "..." --source google-calendar --ref "<event id>"` and decided in `/triage`. They are never written to a lane directly.
+5. New events found in the calendar that look like deadlines or interviews (and are not yet in the folder) are captured with `python tools/capture.py "..." --source google-calendar --ref "<event id>"` (plus `--person <slug>` when the meeting is with someone in `people/`; never copy attendee addresses) and decided in `/triage`. They are never written to a lane directly.

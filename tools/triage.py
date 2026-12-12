@@ -83,8 +83,8 @@ def find(root: Path, item_id: str, places: tuple[str, ...]) -> tuple[Path, _fomo
         paths.append(root / _fomo.CAPTURE_INBOX)
     if "parked" in places:
         paths.append(root / _fomo.STATE_FILES["parked"])
-    if "lanes" in places:
-        paths += _fomo.lane_inbox_files(root)
+    if "lanes" in places:  # commitments: lane inboxes, plus promises in people's inboxes
+        paths += _fomo.lane_inbox_files(root) + _fomo.person_inbox_files(root)
     hits = [(p, it) for p in paths for it in _fomo.read_items(p) if it.id and it.id.startswith(item_id)
             and not it.done]
     if not hits:
@@ -154,7 +154,10 @@ def _release(root: Path, today: dt.date, item_id: str, action: str, revisit=None
         raise _fomo.FomoError(f"'{item_id}' is not a triaged commitment")
     _fomo.remove_line(path, item.raw)
     item.markers.pop("this-week", None)
-    lane = path.parent.name
+    for tag in PERSON_TAGS:  # a released promise is parked or dropped as plain text
+        if item.text.startswith(f"[{tag}] "):
+            item.text = item.text[len(tag) + 3:]
+    lane = ("person:" if path.parent.parent.name == "people" else "") + path.parent.name
     if action == "park":
         _park_item(root, today, item, revisit)
     elif action == "drop":
@@ -199,11 +202,33 @@ def check_cap(root: Path, adding: int, releasing: int = 0) -> None:
             "or --tradeoff <id> --tradeoff-action drop --tradeoff-reason \"...\".")
 
 
-def commit(root: Path, today: dt.date, item_id: str, lane: str, schedule: bool, tradeoff: dict | None = None,
-           _cap_checked: bool = False) -> _fomo.Item:
-    target = lane_inbox(root, lane)
+PERSON_TAGS = ("to-discuss", "i-owe-them", "they-owe-me", "waiting-on")
+
+
+def person_target(root: Path, person: str, tag: str | None) -> tuple[Path, str]:
+    import _people
+    if tag not in PERSON_TAGS:
+        raise _fomo.FomoError(f"routing to a person needs --tag: one of {', '.join(PERSON_TAGS)}")
+    try:
+        p = _people.find(root, person)
+    except _people.PeopleError as exc:
+        raise _fomo.FomoError(str(exc)) from None
+    return p.folder / "inbox.md", p.slug
+
+
+def commit(root: Path, today: dt.date, item_id: str, lane: str | None, schedule: bool, tradeoff: dict | None = None,
+           _cap_checked: bool = False, person: str | None = None, tag: str | None = None) -> _fomo.Item:
+    """DO / SCHEDULE. With `person`, a DO goes to that person's inbox with a tag instead of a lane."""
+    if person:
+        if schedule:
+            raise _fomo.FomoError("SCHEDULE goes to a lane and this week's plan; use DO to route to a person")
+        target, slug = person_target(root, person, tag)
+        lane = f"person:{slug}"
+    else:
+        target = lane_inbox(root, str(lane or ""))
     path, item = find(root, item_id, ("capture", "parked"))
-    if not _cap_checked:
+    counts = not person or tag == "i-owe-them"
+    if not _cap_checked and counts:
         check_cap(root, 1, 1 if tradeoff else 0)
     released = None
     if tradeoff:
@@ -214,7 +239,8 @@ def commit(root: Path, today: dt.date, item_id: str, lane: str, schedule: bool, 
     if path.name == "inbox.md":
         archive_capture(root, _fomo.Item(item.date, item.source, item.text, dict(item.markers)), today,
                         f"{verdict} -> {lane}")
-    lane_item = _fomo.Item(today, "triage", item.text,
+    text = f"[{tag}] {item.text}" if person else item.text
+    lane_item = _fomo.Item(today, "triage", text,
                            {k: v for k, v in item.markers.items() if k in ("due", "link", "src", "ref", "id")})
     if schedule:
         lane_item.markers["this-week"] = ""
@@ -260,8 +286,14 @@ def apply_batch(root: Path, today: dt.date, batch: list) -> list[str]:
             raise _fomo.FomoError(f"batch[{n}]: verdict must be do, schedule, park or drop")
         find(root, str(entry.get("id", "")), ("capture", "parked"))
         if entry["verdict"] in ("do", "schedule"):
-            lane_inbox(root, str(entry.get("lane", "")))
-            adding += 1
+            if entry.get("person"):
+                if entry["verdict"] == "schedule":
+                    raise _fomo.FomoError(f"batch[{n}]: SCHEDULE goes to a lane; use DO to route to a person")
+                person_target(root, str(entry["person"]), entry.get("tag"))
+                adding += 1 if entry.get("tag") == "i-owe-them" else 0
+            else:
+                lane_inbox(root, str(entry.get("lane", "")))
+                adding += 1
             if entry.get("tradeoff"):
                 find(root, str(entry["tradeoff"].get("id", "")), ("lanes",))
                 releasing += 1
@@ -276,13 +308,14 @@ def apply_batch(root: Path, today: dt.date, batch: list) -> list[str]:
     for entry in batch:
         v = entry["verdict"]
         if v in ("do", "schedule"):
-            it = commit(root, today, str(entry["id"]), entry["lane"], v == "schedule", entry.get("tradeoff"),
-                        _cap_checked=True)
+            it = commit(root, today, str(entry["id"]), entry.get("lane"), v == "schedule", entry.get("tradeoff"),
+                        _cap_checked=True, person=entry.get("person"), tag=entry.get("tag"))
         elif v == "park":
             it = park(root, today, str(entry["id"]), entry["revisit"])
         else:
             it = drop(root, today, str(entry["id"]), entry["reason"])
-        done.append(f"{v.upper():8} [{it.id}] {it.text}" + (f" -> {entry['lane']}" if v in ("do", "schedule") else ""))
+        where = f"person {entry['person']}" if entry.get("person") else entry.get("lane")
+        done.append(f"{v.upper():8} [{it.id}] {it.text}" + (f" -> {where}" if v in ("do", "schedule") else ""))
     return done
 
 
@@ -377,7 +410,10 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("do", "schedule"):
         p = sub.add_parser(name)
         p.add_argument("id")
-        p.add_argument("--lane", required=True)
+        p.add_argument("--lane")
+        if name == "do":
+            p.add_argument("--person", help="route to someone in people/ instead of a lane")
+            p.add_argument("--tag", choices=list(PERSON_TAGS), help="required with --person")
         p.add_argument("--tradeoff", help="id of an active commitment to let go (when the cap is reached)")
         p.add_argument("--tradeoff-action", choices=["park", "drop"])
         p.add_argument("--tradeoff-revisit")
@@ -419,7 +455,8 @@ def main(argv: list[str] | None = None) -> int:
                 for n, i in enumerate(items, start=1):
                     due = f"due {i.due.isoformat()} ({(i.due - today).days:+d}d)" if i.due else "no deadline"
                     num = f"{n}. " if args.batch else ""
-                    print(f"  {num}[{i.id}] {i.text} · {due} · captured {(today - i.date).days}d ago")
+                    who = f" · for {i.markers['for']}" if i.markers.get("for") else ""
+                    print(f"  {num}[{i.id}] {i.text} · {due}{who} · captured {(today - i.date).days}d ago")
                 if args.batch:
                     print("Say a verdict by number, e.g. `triage.py drop 2 --reason ...`.")
         elif args.cmd == "fit":
@@ -450,8 +487,13 @@ def main(argv: list[str] | None = None) -> int:
                     raise _fomo.FomoError("--tradeoff needs --tradeoff-action park or drop")
                 tradeoff = {"id": args.tradeoff, "action": args.tradeoff_action,
                             "revisit": args.tradeoff_revisit, "reason": args.tradeoff_reason}
-            it = commit(root, today, args.id, args.lane, args.cmd == "schedule", tradeoff)
-            print(f"{args.cmd.upper()} [{it.id}] {it.text} -> inboxes/{args.lane}/inbox.md")
+            person = getattr(args, "person", None)
+            if not person and not args.lane:
+                raise _fomo.FomoError("say where it goes: --lane <lane> (or --person <name> --tag <tag> for DO)")
+            it = commit(root, today, args.id, args.lane, args.cmd == "schedule", tradeoff,
+                        person=person, tag=getattr(args, "tag", None))
+            where = f"people/{person} inbox" if person else f"inboxes/{args.lane}/inbox.md"
+            print(f"{args.cmd.upper()} [{it.id}] {it.text} -> {where}")
         elif args.cmd == "park":
             it = park(root, today, args.id, args.revisit)
             print(f"PARK [{it.id}] {it.text} · revisit {it.markers['revisit']}")

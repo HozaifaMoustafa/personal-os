@@ -1,0 +1,14 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: collaborator
+name: Collaborator
+description: Someone you work with on research, open source or a side project.
+default_cadence_days: 21
+inbox_sections: [to-discuss, i-owe-them, they-owe-me, waiting-on]
+prep_checklist:
+  - The shared goal and where it stands
+  - Decisions that need both of you
+  - Anything either side is waiting on
+followup_rules:
+  draft_after_meeting_days: 2
+  nudge_if_no_reply_days: 7
+suggested_channels: [email, chat, video call]

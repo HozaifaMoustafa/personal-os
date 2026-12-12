@@ -29,6 +29,7 @@ import _common  # noqa: E402
 import _render  # noqa: E402
 import _yaml  # noqa: E402
 import _fomo  # noqa: E402
+import _people  # noqa: E402
 import validate_data  # noqa: E402
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -463,6 +464,23 @@ def week_entry(ctx: dict, start: dt.date, end: dt.date, goals: list[str], metric
     return text
 
 
+def write_people(w: Writer, a: dict, ctx: dict, today: dt.date) -> None:
+    """People layer (Full mode, opt-in): people/_TEMPLATES/ plus one folder per listed person."""
+    if not a["people_enabled"]:
+        return
+    root = TEMPLATE_ROOT
+    for rel, text in _people.template_files(root, ctx["t"]).items():
+        w.write(rel, text)
+    for person in a["people"]:
+        try:
+            files = _people.render_files(root, person["name"], person["type"], person.get("cadence_days"),
+                                         person.get("channel"), today, ctx["t"])
+        except _people.PeopleError as exc:
+            raise SetupError(str(exc)) from None
+        for rel, text in files.items():
+            w.write(rel, text)
+
+
 def write_front_door(w: Writer, a: dict, ctx: dict, today: dt.date, seed: dict) -> None:
     """The FOMO-proof front door: capture inbox, triage state files, watchlist. On in every mode."""
     import hashlib
@@ -616,6 +634,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
     w.write("plans/README.md", _render.render(load_template("root/plans_README.md"), ctx))
     w.write("_to_delete/README.md", _render.render(load_template("root/to_delete_README.md"), ctx))
     write_front_door(w, a, ctx, today, seed)
+    write_people(w, a, ctx, today)
 
     # 3. lanes
     seed_inbox: dict[str, list[str]] = {}
@@ -848,6 +867,19 @@ def interactive(existing: dict | None = None, upgrade: bool = False) -> dict:
                                     list(a.get("connectors") or []))
         if available("people_types"):
             a["people_enabled"] = ask("Enable the People layer? (y/n)", "n", ["y", "n"]) == "y"
+            if a["people_enabled"]:
+                print("  Add up to 3 people you are in regular touch with (mentor, supervisor, teammate ...).")
+                print("  Their files stay on this computer. Press Enter on an empty name to stop.")
+                types = available("people_types")
+                a["people"] = list(a.get("people") or [])
+                while len(a["people"]) < 3:
+                    name = ask("  Name (or Enter to stop)", "")
+                    if not name:
+                        break
+                    ptype = ask("  Relationship type", types[0], types)
+                    default = str(load_data("people_types", ptype)["default_cadence_days"])
+                    cadence = int(ask("  Keep in touch every N days", default, [str(n) for n in range(1, 366)]))
+                    a["people"].append({"name": name, "type": ptype, "cadence_days": cadence})
         a["opus_enabled"] = ask("Allow Opus for HQ planning and the weekly review? (y/n)", "n",
                                 ["y", "n"]) == "y"
     if not upgrade:

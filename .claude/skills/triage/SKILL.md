@@ -16,7 +16,7 @@ The anxiety in FOMO comes from not having decided what to skip. The job here is 
 2. **Revisits:** parked items due for a second look (radar "Parked items due for a second look") join this triage round.
 3. **Load context:** `python tools/triage.py fit` (main goal + fit questions, at most 3 per profile and per track) and `python tools/triage.py status` (active commitments vs the cap).
 4. **Batches of up to 5 items**, oldest deadline first: `python tools/triage.py list --batch` numbers them 1-5, so the user can answer by number ("drop 2, park 4 until January"), which works well when dictating. Ids also work, as any unique prefix of 3 or more characters. Trade-off targets (`--tradeoff`) are always ids from the cap message. For each item, propose exactly one verdict with a one-line reason:
-   - **DO**: route it to a lane inbox (handoff format). Counts as an active commitment.
+   - **DO**: route it to a lane inbox (handoff format). Counts as an active commitment. If the item is about someone in `people/` (marked `for <slug>`), DO may route it to that person instead: `--person <slug> --tag to-discuss|i-owe-them|they-owe-me|waiting-on`. Only `i-owe-them` counts toward the cap.
    - **SCHEDULE**: put it on this week's plan in `Weekly_Log.md` and in a lane inbox. Counts as an active commitment. If the Calendar connector is on, also propose a calendar block with `/calendar-plan` (drafts only).
    - **PARK**: `triage/parked.md` with a revisit date.
    - **DROP**: `triage/dropped.md` ("chosen not to do") with a one-line reason.

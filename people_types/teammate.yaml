@@ -1,0 +1,14 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: teammate
+name: Teammate
+description: Someone you share a course project, hackathon team or group assignment with.
+default_cadence_days: 7
+inbox_sections: [to-discuss, i-owe-them, they-owe-me]
+prep_checklist:
+  - Who owns which part, and the next deadline
+  - What you finished and what you are blocked on
+  - Anything you owe them
+followup_rules:
+  draft_after_meeting_days: 0
+  nudge_if_no_reply_days: 2
+suggested_channels: [team chat, in person]

@@ -48,7 +48,9 @@ def test_open_oldest_stale_and_malformed(tmp_path):
     assert c["malformed"][0]["text"] == "- forgot the format"
     assert data["lanes"]["admin"]["open"] == 0
     assert data["totals"] == {"open": 3, "stale": 1, "oldest_open_days": 15,
-                              "done_waiting_archive": 1, "malformed": 1}
+                              "done_waiting_archive": 1, "malformed": 1,
+                              "overdue_touchpoints": 0, "i_owe_them": 0}
+    assert data["people"] == []
 
 
 def test_stale_days_from_config_and_override(tmp_path):

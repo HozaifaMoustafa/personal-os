@@ -1,0 +1,13 @@
+# Relationship type. Adding a type needs only a new YAML file like this one.
+id: study-partner
+name: Study partner
+description: Someone you revise or practise with.
+default_cadence_days: 7
+inbox_sections: [to-discuss, i-owe-them]
+prep_checklist:
+  - The topic for the session and the weak spots to cover
+  - Practice questions to bring
+followup_rules:
+  draft_after_meeting_days: 0
+  nudge_if_no_reply_days: 3
+suggested_channels: [chat, in person]

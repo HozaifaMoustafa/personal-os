@@ -1,5 +1,5 @@
 # Fictional example answers: python setup.py --answers examples/graduate-data-engineering/answers.yaml
-# The three sample people (Phase 5) are added when that phase lands.
+# The three people are fictional.
 name: Jordan Example
 timezone: America/Toronto
 week_start: monday
@@ -9,6 +9,16 @@ focus: job-search
 tracks: [data-engineering]
 shared_lanes: [opportunities]
 connectors: [google-calendar, gmail]
+people_enabled: true
+people:
+  - name: Dana Mentor
+    type: mentor
+    cadence_days: 30
+  - name: Prof Example
+    type: supervisor-or-advisor
+    cadence_days: 14
+  - name: Riley Recruiter
+    type: recruiter-or-hiring-manager
 opus_enabled: true
 review_day: friday
 note_language: en

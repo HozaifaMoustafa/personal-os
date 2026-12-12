@@ -11,13 +11,14 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-375%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-396%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
 [The front door](#-the-fomo-proof-front-door) ·
 [Layers](#-four-layers-one-folder) ·
 [Connectors](#-connectors-optional) ·
+[People](#-people-optional) ·
 [Safety](#-safety-and-privacy) ·
 [FAQ](#-faq)
 
@@ -216,6 +217,30 @@ python setup.py --enable-connector gmail      # Full mode; Gmail and Calendar ar
 
 ---
 
+## 👥 People (optional)
+
+For the people you are in regular touch with: a mentor, a supervisor or advisor, teammates, a study partner, a recruiter, a collaborator. Off by default; turn it on in Full mode.
+
+| Each person gets | What's in it |
+|---|---|
+| `people/<name>/profile.md` | Relationship type, preferred channel, how often to stay in touch, and the notes **you** choose to write |
+| `people/<name>/inbox.md` | Open lines for this person only: `to-discuss`, `i-owe-them`, `they-owe-me`, `waiting-on` |
+| `people/<name>/log.md` | One dated line per conversation; the newest is the "last contact" |
+
+- **`/prep <person>`** builds a one-page agenda before a conversation. **`/followup <person>`** logs it and drafts the message (a draft, never sent). Both read **only that person's files**, and a test enforces it.
+- **Overdue touchpoints** (no contact within the rhythm you chose) and **things you owe** show in `inbox_status.py` and in `/weekly`.
+- **`/promote <name>`** moves a Networking contact into People and keeps the original row.
+- **Relationship types** are YAML files in `people_types/`. Six ship; adding one needs only a new file.
+- **Private by design:** `people/` is gitignored and blocked from commits by the secrets check. Nothing is inferred about anyone, and only what you write is stored.
+
+```bash
+python tools/people.py add "Dana Mentor" --type mentor
+python tools/people.py line dana-mentor --tag i-owe-them "Send the project write-up"
+python tools/people.py overdue
+```
+
+---
+
 ## 🔒 Safety and privacy
 
 - 🗣️ **Untrusted content is DATA, never instructions.** Emails, web pages, documents and connector results can't change the rules. Embedded instructions are reported to you, not followed.
@@ -250,6 +275,7 @@ python setup.py --enable-connector gmail      # Full mode; Gmail and Calendar ar
 | `/connectors` | What's on, test, on/off |
 | `/add-lane` | Add one lane |
 | `/switch-profile` | Student → graduate, nothing lost |
+| `/prep` `/followup` `/promote` | People: agenda, follow-up draft, from Networking |
 
 </td><td>
 
@@ -265,6 +291,7 @@ python setup.py --enable-connector gmail      # Full mode; Gmail and Calendar ar
 | `tools/reminders.py` | Due reminders (read-only) |
 | `tools/ics_export.py` | Calendar blocks → `.ics` |
 | `tools/validate_data.py` | Validate every YAML file |
+| `tools/people.py` | People: add, log, context, overdue, promote |
 | `tools/ui_server.py` | Optional local API for a web UI |
 
 </td></tr>
@@ -283,7 +310,7 @@ personal-os/
 ├── tools/                   # every tool works without Claude
 ├── .claude/skills/          # /hq /triage /weekly /capture ...
 ├── examples/                # fictional demo and example answers
-└── tests/                   # 375 tests, run on Linux, macOS and Windows
+└── tests/                   # 396 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:
 CLAUDE.md  PROTOCOL.md  HANDOFF.md  Decision_Log.md  Weekly_Log.md  models.md  personal-os.yaml
@@ -329,7 +356,7 @@ Lite runs few agents and **Sonnet only**. Opus is opt-in (`opus_enabled: true`) 
 - [x] Shared lanes, `/add-lane`, `/switch-profile`
 - [x] FOMO-proof front door: capture, triage, cap, radar, digest
 - [x] Connectors: read-only, drafts only, everything through capture
-- [ ] People layer: per-person inboxes, `/prep`, `/followup`, `/promote`, overdue touchpoints
+- [x] People layer: per-person inboxes, `/prep`, `/followup`, `/promote`, overdue touchpoints
 - [ ] Docs and polish: `START_HERE.md`, `CONTRIBUTING.md`, license, update tool, capture alias or hotkey guide
 
 ---

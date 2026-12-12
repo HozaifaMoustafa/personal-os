@@ -32,8 +32,18 @@ jobs:
       - name: Connectors on the example (status, fallback, reminders)
         run: |
           python tools/check_connectors.py --root "${{ runner.temp }}/grad" --all
-          python tools/reminders.py --root "${{ runner.temp }}/grad" --tasks
           python tools/reminders.py --root "${{ runner.temp }}/grad"
+      - name: People on the example (list, overdue, context)
+        run: |
+          python tools/people.py --root "${{ runner.temp }}/grad" list
+          python tools/people.py --root "${{ runner.temp }}/grad" overdue
+          python tools/people.py --root "${{ runner.temp }}/grad" context dana-mentor --tasks
+          python tools/reminders.py --root "${{ runner.temp }}/grad"
+      - name: People on the example (list, overdue, context)
+        run: |
+          python tools/people.py --root "${{ runner.temp }}/grad" list
+          python tools/people.py --root "${{ runner.temp }}/grad" overdue
+          python tools/people.py --root "${{ runner.temp }}/grad" context dana-mentor
       - name: Inbox status on the demo
         run: python tools/inbox_status.py --root "${{ runner.temp }}/demo"
       - name: Front door on the demo (capture, triage, radar, weekly counts)

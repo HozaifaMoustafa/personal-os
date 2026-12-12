@@ -21,6 +21,7 @@ Model: use the "Weekly review" row in `models.md` (Opus only if `opus_enabled: t
    - The current and previous entries of `Weekly_Log.md`.
    - Upcoming deadlines in the next 14 days, from lane files (e.g. `lanes/courses/assignments.md`, `lanes/study/revision_plan.md`).
    - The "Review questions" at the top of `Weekly_Log.md`.
+   - People (if the layer is on): `python tools/people.py overdue`, which lists touchpoints past their rhythm and every open `i-owe-them` line. Offer `/prep` or `/followup` for each one. Never scold.
 2. **Show** one screen: the oldest 5 open items, the stale items, the radar (`python tools/radar.py`: due in 7 and 14 days, overdue, parked items due for revisit), active commitments vs the cap (`python tools/triage.py status`), the **open lane items** count (all sources, for information only; the cap counts only triage-approved items), and every **commitment open for more than 3 weeks** ("still open since ..."), with a question for each: keep, re-scope, park or drop?, and last week's goals with their status.
 3. **Log what actually happened.** Ask the user. Record facts, not the plan. Each goal is marked done / partly / not done, with a short "why" for anything stuck.
 4. **Review.** Ask the 2–3 most relevant review questions, not all of them.
@@ -31,7 +32,7 @@ Model: use the "Weekly review" row in `models.md` (Opus only if `opus_enabled: t
      - `done` = goals fully done
      - `carried_over` = goals moved to next week
      - `oldest_open_days` = from `inbox_status.py`
-     - `overdue_touchpoints` = from `inbox_status.py` (0 if the People layer is off)
+     - `overdue_touchpoints` = `totals.overdue_touchpoints` from `inbox_status.py --json` (0 if the People layer is off)
      - `captured`, `committed`, `commitments_done`, `parked`, `dropped`, `missed` = from `python tools/triage.py week`
    - Fill **Intentionally missed** with the `intentionally_missed` list from `triage.py week` (dropped = chosen; missed = the deadline passed). Use plain, neutral wording.
    - Ask the **Reflection** prompt once ("What did you let go this week, and does it still feel like missing out?") and write the user's one-line answer. Do not answer it for them.

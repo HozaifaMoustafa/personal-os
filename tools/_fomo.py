@@ -34,7 +34,7 @@ WATCHLIST = "triage/watchlist.md"
 DEFAULT_CAP = 5
 DEFAULT_DIGEST = 5
 
-MARKER_RE = re.compile(r"\s*\[(due|link|src|ref|id|revisit|parked|dropped|missed|triaged|this-week|done)(?:[ :]([^\]]*))?\]\s*$")
+MARKER_RE = re.compile(r"\s*\[(due|link|for|src|ref|id|revisit|parked|dropped|missed|triaged|this-week|done)(?:[ :]([^\]]*))?\]\s*$")
 URL_RE = re.compile(r"(https?://[^\s\]]+|www\.[^\s\]]+)", re.I)
 MONTHS = {m: i for i, m in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
@@ -217,7 +217,7 @@ class Item:
 
     def line(self) -> str:
         parts = [f"- [{self.date.isoformat()} . from {self.source}] {self.text}"]
-        for key in ("due", "link", "src", "ref", "id", "this-week", "revisit", "parked", "dropped", "missed",
+        for key in ("due", "link", "for", "src", "ref", "id", "this-week", "revisit", "parked", "dropped", "missed",
                     "triaged", "done"):
             if key in self.markers:
                 v = self.markers[key]
@@ -341,13 +341,25 @@ def lane_inbox_files(root: Path) -> list[Path]:
     return [p for p in sorted(base.glob("*/inbox.md")) if not p.parent.name.startswith("_")]
 
 
+def person_inbox_files(root: Path) -> list[Path]:
+    base = root / "people"
+    if not base.is_dir():
+        return []
+    return [p for p in sorted(base.glob("*/inbox.md")) if not p.parent.name.startswith("_")]
+
+
 def active_commitments(root: Path) -> list[tuple[str, Item]]:
-    """Open lane-inbox lines that came from triage (DO or SCHEDULE) and are not done."""
+    """Open triaged commitments: lane lines from triage (DO or SCHEDULE), plus person lines from
+    triage tagged [i-owe-them] (a promise to someone). Other person tags are not commitments."""
     out = []
     for f in lane_inbox_files(root):
         for it in read_items(f):
             if it.source == "triage" and not it.done:
                 out.append((f.parent.name, it))
+    for f in person_inbox_files(root):
+        for it in read_items(f):
+            if it.source == "triage" and not it.done and it.text.startswith("[i-owe-them]"):
+                out.append((f"person:{f.parent.name}", it))
     return out
 
 

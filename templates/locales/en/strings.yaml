@@ -186,7 +186,7 @@ briefs:
     when: "On each item's revisit date."
   triage_dropped:
     what: "Items you chose not to do, each with a one-line reason."
-    need: Nothing. Read it when something you skipped comes up again: you already decided.
+    need: "Nothing. Read it when something you skipped comes up again: you already decided."
     when: No deadline.
   triage_missed:
     what: "Items whose deadline passed before a decision. Recorded, not judged."
@@ -200,5 +200,17 @@ briefs:
     what: "An append-only log of capture and triage events, used for the weekly counts."
     need: Nothing. Do not edit it; it is the record.
     when: No deadline.
+  people_profile:
+    what: "Who this person is to you, how and how often you keep in touch, and notes you chose to write."
+    need: Keep it short. Never store sensitive details about anyone.
+    when: When something about the relationship changes.
+  people_inbox:
+    what: "Open items for this person only: to discuss, things you owe them, things they owe you, things you are waiting on."
+    need: Nothing. HQ adds lines from triage and lane handoffs. Mark lines done when settled.
+    when: Before each conversation (/prep).
+  people_log:
+    what: Dated one-line summaries of past conversations and decisions.
+    need: Add a line after each conversation (or ask HQ to).
+    when: After each conversation.
 view_heading: Default view
 filters_heading: Default filters

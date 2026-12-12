@@ -43,7 +43,7 @@ class DigestLimit(_fomo.FomoError):
 
 
 def capture(root: Path, text: str, today, deadline: str | None = None, link: str | None = None,
-            source: str = "user", ref: str | None = None) -> _fomo.Item:
+            source: str = "user", ref: str | None = None, person: str | None = None) -> _fomo.Item:
     """Append one capture line. Items from a connector or watchlist source (source != user)
     carry [src ...] and an optional [ref ...] hash, and are limited to digest_max_items per source per day."""
     week_start = _fomo.settings(root)["week_start"]
@@ -72,6 +72,12 @@ def capture(root: Path, text: str, today, deadline: str | None = None, link: str
         item.markers["due"] = due.isoformat()
     if link:
         item.markers["link"] = link
+    if person:
+        import _people
+        try:
+            item.markers["for"] = _people.find(root, person).slug
+        except _people.PeopleError as exc:
+            raise _fomo.FomoError(str(exc)) from None
     if source != "user":
         item.markers["src"] = source
     if ref_h:
@@ -92,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", default="user",
                     help="where it came from: a connector id (gmail, google-calendar) or a watchlist source id")
     ap.add_argument("--ref", help="external id (thread, event); stored only as a short hash to skip duplicates")
+    ap.add_argument("--person", help="this item is about someone in people/ (slug or name); /triage can route it to them")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--today", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
@@ -101,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         text = sys.stdin.read()
     try:
         item = capture(args.root.resolve(), text, _common.today(args.today), args.deadline, args.link, args.source,
-                       args.ref)
+                       args.ref, args.person)
     except AlreadyCaptured as exc:
         print(f"skipped: {exc}")
         return 0
