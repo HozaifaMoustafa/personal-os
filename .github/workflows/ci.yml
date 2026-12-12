@@ -12,6 +12,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash  # stop at the first failing line on every OS (PowerShell only checks the last line)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -32,12 +35,7 @@ jobs:
       - name: Connectors on the example (status, fallback, reminders)
         run: |
           python tools/check_connectors.py --root "${{ runner.temp }}/grad" --all
-          python tools/reminders.py --root "${{ runner.temp }}/grad"
-      - name: People on the example (list, overdue, context)
-        run: |
-          python tools/people.py --root "${{ runner.temp }}/grad" list
-          python tools/people.py --root "${{ runner.temp }}/grad" overdue
-          python tools/people.py --root "${{ runner.temp }}/grad" context dana-mentor --tasks
+          python tools/reminders.py --root "${{ runner.temp }}/grad" --tasks
           python tools/reminders.py --root "${{ runner.temp }}/grad"
       - name: People on the example (list, overdue, context)
         run: |
