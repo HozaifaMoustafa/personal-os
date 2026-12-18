@@ -357,7 +357,8 @@ Lite runs few agents and **Sonnet only**. Opus is opt-in (`opus_enabled: true`) 
 - [x] FOMO-proof front door: capture, triage, cap, radar, digest
 - [x] Connectors: read-only, drafts only, everything through capture
 - [x] People layer: per-person inboxes, `/prep`, `/followup`, `/promote`, overdue touchpoints
-- [ ] Docs and polish: `START_HERE.md`, `CONTRIBUTING.md`, license, update tool, capture alias or hotkey guide
+- [x] License: MIT
+- [ ] Docs and polish: `START_HERE.md`, `CONTRIBUTING.md`, update tool, capture alias or hotkey guide
 
 ---
 
@@ -398,6 +399,10 @@ Copy a file in `tracks/` (or `connectors/`), edit it, and run `python tools/vali
 
 Yes. CI runs the full test suite on Linux, macOS and Windows, with Python 3.10 and 3.13, including UTF-8 input through Windows pipes.
 </details>
+
+## 📄 License
+
+[MIT](LICENSE). Use it, change it and share it; keep the copyright notice.
 
 ---
 
