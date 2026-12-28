@@ -1,4 +1,4 @@
-> **What it is:** Schemas for every data file (profiles, tracks, lane types; connectors and people types follow in later phases).
+> **What it is:** Schemas for every data file (profiles, tracks, lane types, connectors, people types) and for the setup answers.
 > **What I need from you:** Run `python tools/validate_data.py` after adding or editing a data file.
 > **By when:** Before every commit that touches data files (CI runs it too).
 

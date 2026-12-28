@@ -11,7 +11,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-396%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-456%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
@@ -85,7 +85,7 @@ $ python tools/weekly_stats.py
 2026-11-30  ███████···  2/3  carried 1  | captured 7: committed 2, parked 2, dropped 3, missed 0
 ```
 
-**Make your own** with `python setup.py` (a short form; **Lite** is the recommended start).
+**Make your own** with `python setup.py` (a short form; **Lite** is the recommended start). [START_HERE.md](START_HERE.md) walks you through setup and your first week.
 
 ---
 
@@ -275,6 +275,8 @@ python tools/people.py overdue
 | `/connectors` | What's on, test, on/off |
 | `/add-lane` | Add one lane |
 | `/switch-profile` | Student → graduate, nothing lost |
+| `/system-review` | Monthly check of the system itself |
+| `/update-template` | Newer template, your edits kept |
 | `/prep` `/followup` `/promote` | People: agenda, follow-up draft, from Networking |
 
 </td><td>
@@ -293,6 +295,7 @@ python tools/people.py overdue
 | `tools/validate_data.py` | Validate every YAML file |
 | `tools/people.py` | People: add, log, context, overdue, promote |
 | `tools/ui_server.py` | Optional local API for a web UI |
+| `tools/update.py` | Update to a newer template |
 
 </td></tr>
 </table>
@@ -306,11 +309,12 @@ personal-os/
 ├── setup.py                 # the generator (stdlib only, no network)
 ├── profiles/  tracks/  lane_types/  connectors/      # the data layers (YAML)
 ├── schemas/                 # what each YAML file may contain
-├── templates/               # Markdown templates + locales (en, ar partial)
+├── templates/               # Markdown templates + locales (en, ar)
 ├── tools/                   # every tool works without Claude
 ├── .claude/skills/          # /hq /triage /weekly /capture ...
+├── docs/                    # guides, such as capture shortcuts
 ├── examples/                # fictional demo and example answers
-└── tests/                   # 396 tests, run on Linux, macOS and Windows
+└── tests/                   # 456 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:
 CLAUDE.md  PROTOCOL.md  HANDOFF.md  Decision_Log.md  Weekly_Log.md  models.md  personal-os.yaml
@@ -343,7 +347,7 @@ Lite runs few agents and **Sonnet only**. Opus is opt-in (`opus_enabled: true`) 
 - **You close the loop.** personal-os collects, proposes and counts; it does not decide or act for you.
 - **Date phrases are English-only.** Arabic or other text is captured exactly as written; set the date with `--deadline YYYY-MM-DD` (or HQ sets it in `/triage`).
 - **"next \<weekday\>"** means that weekday in the following week, using the `week_start` you chose. When it differs from "this \<weekday\>", capture prints both dates.
-- **Arabic is partial:** headings and labels are translated; file briefs and lane files are still English.
+- **Arabic covers your notes:** briefs, lane files and trackers. Instructions for Claude, status values, tool output, track topics, and the weekly, decision and handoff files stay in English.
 - **Connectors depend on your accounts.** Gmail and Google Calendar must be connected at claude.ai; availability of others varies by account.
 - **The write guard and deny-list are safety nets**, not a sandbox.
 
@@ -358,7 +362,8 @@ Lite runs few agents and **Sonnet only**. Opus is opt-in (`opus_enabled: true`) 
 - [x] Connectors: read-only, drafts only, everything through capture
 - [x] People layer: per-person inboxes, `/prep`, `/followup`, `/promote`, overdue touchpoints
 - [x] License: MIT
-- [ ] Docs and polish: `START_HERE.md`, `CONTRIBUTING.md`, update tool, capture alias or hotkey guide
+- [x] Docs and polish: [START_HERE.md](START_HERE.md), [CONTRIBUTING.md](CONTRIBUTING.md), update tool, [capture shortcuts](docs/capture-shortcuts.md), complete Arabic notes
+- [ ] Optional: a web UI for the local server
 
 ---
 
@@ -391,7 +396,20 @@ Only drafts. Sending an email, creating an event, posting a message or sharing a
 <details>
 <summary><b>How do I add my own field or tool?</b></summary>
 
-Copy a file in `tracks/` (or `connectors/`), edit it, and run `python tools/validate_data.py`. No code changes needed.
+Copy a file in `tracks/` (or `connectors/`), edit it, and run `python tools/validate_data.py`. No code changes needed. [CONTRIBUTING.md](CONTRIBUTING.md) lists what each kind of file needs.
+</details>
+
+<details>
+<summary><b>How do I get a newer version of the template?</b></summary>
+
+Clone the new version into another folder and run its update tool. It shows a plan first; add `--apply` to do it.
+
+```bash
+git clone https://github.com/HozaifaMoustafa/personal-os personal-os-new
+python personal-os-new/tools/update.py --target path/to/my-workspace
+```
+
+Your notes are never touched. Files you edited are merged or kept, and every replaced file is backed up in `.personal-os/history/`. Use a full clone, not a zip: the tool reads the git history to tell your edits from old versions.
 </details>
 
 <details>

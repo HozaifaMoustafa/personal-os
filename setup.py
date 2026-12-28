@@ -43,7 +43,7 @@ CONNECTORS_END = "<!-- personal-os:connectors:end -->"
 RUNTIME_ITEMS = [
     ".claude/skills", "tools", "profiles", "tracks", "lane_types", "templates",
     "connectors", "people_types", "schemas", "setup.py", "TEMPLATE_VERSION",
-    ".gitignore", ".gitattributes",
+    ".gitignore", ".gitattributes", "START_HERE.md", "docs",
 ]
 
 DEFAULT_ANSWERS: dict = {
