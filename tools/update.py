@@ -251,7 +251,7 @@ def format_plan(plan: Plan) -> str:
             ("New files", "+", plan.added),
             ("Replace (you never edited these)", "~", plan.replaced),
             ("Merge (your edits and the new text do not overlap)", "&", plan.merged),
-            ("Keep yours (edited; the new version is saved for you to compare)", "=", list(plan.kept)),
+            ("Keep yours (you edited these; the template's version is saved to compare)", "=", list(plan.kept)),
             ("No longer part of the template (left in place)", "?", plan.retired)):
         if rels:
             out += [f"{title}: {len(rels)}", *(f"  {mark} {rel}" for rel in rels), ""]
@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(f"\nDone. Backup of every changed file: {store / 'files'}")
         if plan.kept:
-            print(f"New versions of the files you edited: {store / 'new'}")
+            print(f"The template's versions of the files you edited: {store / 'new'}")
         return 0
     except (UpdateError, setup_mod.SetupError, _common._yaml.YAMLError, OSError) as exc:
         print(f"update error: {exc}", file=sys.stderr)
