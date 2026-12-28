@@ -116,8 +116,8 @@ def load_data(kind: str, item_id: str) -> dict:
     return _VALIDATED[path]
 
 
-def load_template(rel: str) -> str:
-    path = TEMPLATE_ROOT / "templates" / rel
+def load_template(rel: str, lang: str = "en") -> str:
+    path = _common.template_path(TEMPLATE_ROOT, rel, lang)
     if not path.exists():
         raise SetupError(f"missing template: templates/{rel}")
     return path.read_text(encoding="utf-8")
@@ -464,6 +464,18 @@ def week_entry(ctx: dict, start: dt.date, end: dt.date, goals: list[str], metric
     return text
 
 
+def localized_lane(lane: dict, t: dict, view: str | None, view_def: dict | None) -> dict:
+    """The lane's name, purpose, brief and view in the note language (files the user reads, not agents)."""
+    own = (t.get("lanes") or {}).get(lane["id"])
+    if not own:
+        return lane
+    shown = {**(view_def or {}), **((own.get("views") or {}).get(view) or {})}
+    return {**lane, "name": own.get("name", lane["name"]), "purpose": own.get("purpose", lane["purpose"]),
+            "brief": {**lane["brief"], **{k: own[k] for k in ("what", "need", "by_when") if k in own}},
+            "view_note": f" {t['view_heading']}: **{shown['label']}**." if view_def else "",
+            "filters": "; ".join(shown.get("filters") or []) or "-"}
+
+
 def write_people(w: Writer, a: dict, ctx: dict, today: dt.date) -> None:
     """People layer (Full mode, opt-in): people/_TEMPLATES/ plus one folder per listed person."""
     if not a["people_enabled"]:
@@ -515,10 +527,10 @@ def write_front_door(w: Writer, a: dict, ctx: dict, today: dt.date, seed: dict) 
         ("triage/log.md", "triage/log.md", "\n".join(sorted(events))),
     ]
     for rel, tmpl, lines in files:
-        w.write(rel, _render.render(load_template(tmpl), {**fctx, "seed_lines": lines}, tmpl))
+        w.write(rel, _render.render(load_template(tmpl, a["note_language"]), {**fctx, "seed_lines": lines}, tmpl))
     w.keep_dir(_fomo.CAPTURE_ARCHIVE)
     w.write("triage/watchlist.md", _render.render(
-        load_template("triage/watchlist.md"),
+        load_template("triage/watchlist.md", a["note_language"]),
         {**fctx, "seed_rows": "\n".join(rows) or "| (id) | (name) | newsletter / page / channel | | weekly | |"}))
 
 
@@ -646,6 +658,7 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
         seed_inbox.setdefault(line["lane"], []).append(
             _common.inbox_line(d, line.get("from", "hq"), text, line.get("tag")))
     views = ctx["_profile"].get("shared_lane_views") or {}
+    lang = a["note_language"]
     for lid in lanes:
         ld = ctx["_lane_defs"][lid]
         view = views.get(lid)
@@ -665,20 +678,21 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
             "filters": "; ".join((view_def or {}).get("filters") or []) or "-",
             "files_list": ", ".join(listed) or "(none yet)",
         }}
-        w.write(f"lanes/{lid}/README.md", _render.render(load_template("lane/README.md"), lane_ctx))
+        note_ctx = {**ctx, "lane": localized_lane(lane_ctx["lane"], ctx["t"], view, view_def)}
+        w.write(f"lanes/{lid}/README.md", _render.render(load_template("lane/README.md", lang), note_ctx))
         for f in files:
-            w.write(f"lanes/{lid}/{Path(f).name}", _render.render(load_template(f), lane_ctx, f))
+            w.write(f"lanes/{lid}/{Path(f).name}", _render.render(load_template(f, lang), note_ctx, f))
         for tr, fields in track_files:
             sections = "\n\n".join(
                 f"## {ctx['t'].get('track_fields', {}).get(f, f.replace('_', ' ').capitalize())}\n\n"
                 f"{render_field(tr[f])}" for f in fields)
             w.write(f"lanes/{lid}/track_{tr['id']}.md", _render.render(
-                load_template("lane/track.md"),
-                {**lane_ctx, "track": {"id": tr["id"], "name": tr["name"], "sections": sections}}))
+                load_template("lane/track.md", lang),
+                {**note_ctx, "track": {"id": tr["id"], "name": tr["name"], "sections": sections}}))
         lines = seed_inbox.get(lid) or []
         w.write(f"inboxes/{lid}/inbox.md", _render.render(
-            load_template("lane/inbox.md"),
-            {**lane_ctx, "seed_lines": "\n".join(lines) if lines else ""}))
+            load_template("lane/inbox.md", lang),
+            {**note_ctx, "seed_lines": "\n".join(lines) if lines else ""}))
         w.keep_dir(f"inboxes/{lid}/archive")
         agent = ld.get("agent") or {}
         rules_text = "".join(load_template(f"rules/{r}.md") for r in agent.get("rules") or [])

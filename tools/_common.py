@@ -122,6 +122,17 @@ def safe_stdout() -> None:
             pass
 
 
+def template_path(root: Path, rel: str, lang: str = "en") -> Path:
+    """templates/<rel>, or its translation in templates/locales/<lang>/files/<rel> if there is one."""
+    translated = root / "templates" / "locales" / lang / "files" / rel
+    return translated if translated.is_file() else root / "templates" / rel
+
+
+def column_key(cell: str) -> str:
+    """The name tools use for a table column: 'Due (YYYY-MM-DD)' and 'الموعد · Due (YYYY-MM-DD)' -> 'due'."""
+    return re.sub(r"\s*\(.*\)$", "", cell.strip()).split(" · ")[-1].strip().lower()
+
+
 def load_strings(root: Path) -> dict:
     """Locale strings for the workspace's note_language (English fallback, never fails)."""
     lang = str(load_config(root).get("note_language") or "en")

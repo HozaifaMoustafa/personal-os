@@ -128,7 +128,7 @@ def promote(root: Path, name: str, type_id: str, cadence: int | None, today: dt.
         raise _people.PeopleError("no lanes/networking/contacts.md here; use `people.py add` instead")
     text = _common.read_text(path)
     rows = [l for l in text.splitlines() if l.startswith("|")]
-    header = [c.strip().lower() for c in rows[0].strip().strip("|").split("|")] if rows else []
+    header = [_common.column_key(c) for c in rows[0].strip().strip("|").split("|")] if rows else []
     match = None
     for row in rows[2:]:
         cells = [c.strip() for c in row.strip().strip("|").split("|")]

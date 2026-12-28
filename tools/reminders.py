@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import re
 import sys
 from pathlib import Path
 
@@ -38,7 +37,7 @@ def read_table(path: Path) -> list[dict]:
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if header is None:
-            header = [re.sub(r"\s*\(.*\)$", "", c).lower() for c in cells]
+            header = [_common.column_key(c) for c in cells]
         elif set("".join(cells)) <= set("-: "):
             continue
         else:

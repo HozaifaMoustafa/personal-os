@@ -153,8 +153,9 @@ def render_files(root: Path, name: str, type_id: str, cadence: int | None, chann
               "since": today.isoformat(), "sections": ", ".join(t["inbox_sections"])}
     ctx = {"t": strings, "person": person, "today": today.isoformat()}
     out = {}
+    lang = str(strings.get("language", "en"))
     for kind in ("profile", "inbox", "log"):
-        tmpl = _common.read_text(root / "templates" / "people" / f"{kind}.md")
+        tmpl = _common.read_text(_common.template_path(root, f"people/{kind}.md", lang))
         out[f"{PEOPLE_DIR}/{slug}/{kind}.md"] = _render.render(tmpl, ctx, f"people/{kind}.md")
     return out
 
@@ -164,6 +165,7 @@ def template_files(root: Path, strings: dict) -> dict[str, str]:
     person = {"name": "(Name)", "type": "(relationship type)", "channel": "(email, chat ...)",
               "cadence_days": "(days)", "since": "(YYYY-MM-DD)", "sections": ", ".join(TAGS)}
     ctx = {"t": strings, "person": person, "today": "(YYYY-MM-DD)"}
-    return {f"{TEMPLATES_DIR}/{kind}.md": _render.render(_common.read_text(root / "templates" / "people" / f"{kind}.md"),
+    lang = str(strings.get("language", "en"))
+    return {f"{TEMPLATES_DIR}/{kind}.md": _render.render(_common.read_text(_common.template_path(root, f"people/{kind}.md", lang)),
                                                          ctx, f"people/{kind}.md")
             for kind in ("profile", "inbox", "log")}

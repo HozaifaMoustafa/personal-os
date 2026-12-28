@@ -1,6 +1,7 @@
 # English interface strings and file briefs. This is the complete base locale:
 # other locales may translate any subset; missing keys fall back to English.
 partial: false
+language: en
 dir: ltr
 language_name: English
 brief_what: What it is
