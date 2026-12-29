@@ -82,6 +82,10 @@ Keep these in English, because tools or agents look them up: status values such 
 3. Try the update on a workspace made from the previous release: `python tools/update.py --target <workspace>`.
 4. After merging to `main`, tag the commit `v<version>`.
 
+## For the maintainer
+
+When a piece of work is finished, update PORTFOLIO.md: status, Done, Now, Next and the date. Real results only.
+
 ## Reporting a problem
 
 Open an issue with the command, the full output, your operating system and Python version. Remove names and private notes first: never attach your inboxes, logs or `people/`.

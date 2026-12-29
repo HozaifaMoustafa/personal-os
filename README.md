@@ -16,7 +16,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-476%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-478%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
@@ -322,7 +322,7 @@ personal-os/
 ├── .claude/skills/          # /hq /triage /weekly /capture ...
 ├── docs/                    # guides, such as capture shortcuts
 ├── examples/                # fictional demo and example answers
-└── tests/                   # 456 tests, run on Linux, macOS and Windows
+└── tests/                   # 478 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:
 CLAUDE.md  PROTOCOL.md  HANDOFF.md  Decision_Log.md  Weekly_Log.md  models.md  personal-os.yaml
@@ -455,7 +455,9 @@ Yes. CI runs the full test suite on Linux, macOS and Windows, with Python 3.10 a
 
 **Built for anyone who has ever had 40 tabs open and a deadline tomorrow.**
 
-Designed and built by [Hozaifa Moustafa](https://github.com/HozaifaMoustafa)
+<a href="https://hozaifamoustafa.vercel.app"><img src="https://hozaifamoustafa.vercel.app/app/bold-192.png" width="44" alt="Hozaifa Moustafa"></a>
+
+**Designed and built by [Hozaifa Moustafa](https://hozaifamoustafa.vercel.app)** · [LinkedIn](https://www.linkedin.com/in/hozaifamoustafa/) · [GitHub](https://github.com/HozaifaMoustafa)
 
 <sub>Standard library only · No outbound network calls · Everything in plain Markdown and YAML</sub>
 

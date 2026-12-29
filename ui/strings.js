@@ -3,7 +3,7 @@
 export const strings = {
   en: {
     today: "Today", week: "This week", weekShort: "Week", decide: "Decide", lanes: "Lanes", letgo: "Let go", review: "Review",
-    more: "More", phone: "Use on your phone", mainGoal: "Main goal", menu: "Main menu",
+    more: "More", phone: "Use on your phone", madeBy: "Made by Hozaifa Moustafa", mainGoal: "Main goal", menu: "Main menu",
     capturePlaceholder: "What just arrived?", capture: "Capture", captured: "Captured. Decide on it later.",
     noDate: "No date", orDate: "Or {date}?", setDate: "Set a date", dateHint: "Dates are read in English only. Set one here if it has a deadline.",
     previous: "Previous", next: "Next", oneWeek: "Week", twoWeeks: "2 weeks", range: "{from} to {to}",
@@ -46,7 +46,7 @@ export const strings = {
   },
   ar: {
     today: "اليوم", week: "هذا الأسبوع", weekShort: "الأسبوع", decide: "قرّر", lanes: "المسارات", letgo: "ما تركته", review: "المراجعة",
-    more: "المزيد", phone: "الاستخدام من الهاتف", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
+    more: "المزيد", phone: "الاستخدام من الهاتف", madeBy: "من صنع Hozaifa Moustafa", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
     capturePlaceholder: "ما الذي وصلك الآن؟", capture: "التقاط", captured: "تم الالتقاط. قرّر بشأنه لاحقًا.",
     noDate: "بلا موعد", orDate: "أم {date}؟", setDate: "حدّد موعدًا", dateHint: "تُقرأ التواريخ المكتوبة بالإنجليزية فقط. حدّد الموعد هنا إن وُجد.",
     previous: "السابق", next: "التالي", oneWeek: "أسبوع", twoWeeks: "أسبوعان", range: "{from} – {to}",

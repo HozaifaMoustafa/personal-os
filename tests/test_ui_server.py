@@ -267,6 +267,9 @@ def test_page_ships_with_the_workspace_and_keeps_to_the_security_policy(server):
     for f in (ROOT / "ui").rglob("*"):
         if f.suffix in (".js", ".css", ".html"):
             hosts = re.findall(r"https?://(?!www\.w3\.org)[\w.]+", f.read_text(encoding="utf-8"))
+            if f.name == "app.js":  # one plain link, opened only when someone clicks it
+                assert hosts.count("https://hozaifamoustafa.vercel.app") == 1
+                hosts.remove("https://hozaifamoustafa.vercel.app")
             assert not hosts, f"{f.name} must not load anything from {hosts}"
 
 

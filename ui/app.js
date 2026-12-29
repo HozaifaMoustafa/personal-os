@@ -124,6 +124,9 @@ function logo() {
     h("circle", { cx: "33.5", cy: "28", r: "5.2" }));
 }
 
+// The maker's signature: a plain link. Nothing is loaded from there.
+const signature = () => h("a", { href: "https://hozaifamoustafa.vercel.app", target: "_blank", rel: "noopener noreferrer", class: "maker" }, t("madeBy"));
+
 function navLink(name, label, count) {
   return h("a", { href: `#${name}`, "aria-current": route() === name ? "page" : null }, label, count ? h("b", {}, count) : null);
 }
@@ -143,7 +146,7 @@ function render() {
     h("nav", { "aria-label": t("menu") }, navLink("week", t("week")), decideButton(waiting), navLink("lanes", t("lanes")),
       navLink("letgo", t("letgo")), navLink("review", t("review"))),
     board.main_goal ? h("div", { class: "goal" }, h("strong", {}, t("mainGoal")), h("p", { dir: "auto" }, board.main_goal)) : null,
-    onComputer ? h("a", { href: "#phone", class: "quiet", "aria-current": page === "phone" ? "page" : null }, t("phone")) : null);
+    onComputer ? h("a", { href: "#phone", class: "quiet", "aria-current": page === "phone" ? "page" : null }, t("phone")) : null, signature());
   const tabs = h("nav", { class: "tabs", "aria-label": t("menu") }, navLink("today", t("today")), decideButton(0),
     navLink("week", t("weekShort")), navLink("more", t("more")));
   const main = h("main", { class: `page-${page}` }, small.matches ? null : captureBox(), screens[page]());
@@ -409,7 +412,7 @@ function reviewScreen() {
 
 const moreScreen = () => h("section", {}, h("h1", {}, t("more")), h("nav", { class: "big-links" }, navLink("lanes", t("lanes")), navLink("letgo", t("letgo")),
   navLink("review", t("review")), onComputer ? navLink("phone", t("phone")) : null),
-board.main_goal ? h("div", { class: "goal" }, h("strong", {}, t("mainGoal")), h("p", { dir: "auto" }, board.main_goal)) : null);
+board.main_goal ? h("div", { class: "goal" }, h("strong", {}, t("mainGoal")), h("p", { dir: "auto" }, board.main_goal)) : null, signature());
 
 function phoneScreen() {
   const p = extra.phone;
