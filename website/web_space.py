@@ -24,6 +24,11 @@ TRIES = 6
 NOT_KEPT = (".personal-os", ".claude/settings.local.json")  # belong to one computer
 
 
+# what the page asks before a yes; the same for everyone, so never stored with a person's notes
+QUESTIONS = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+             for kind in ("profiles", "tracks") for p in (ROOT / kind).glob("*.yaml")}
+
+
 class Full(ui_server.ApiError):
     def __init__(self):
         super().__init__(413, "full", "this workspace is full")
@@ -89,6 +94,7 @@ def run(store, person: str, today: dt.date, action):
         with tempfile.TemporaryDirectory(prefix="pos-") as tmp:
             folder = Path(tmp).resolve()
             write(folder, files)
+            write(folder, QUESTIONS)
             result = action(ui_server.App(folder, "", today.isoformat()))
             after = read(folder)
         if after == files:

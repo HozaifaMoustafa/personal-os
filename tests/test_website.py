@@ -258,6 +258,15 @@ def test_a_new_person_is_asked_first_and_gets_what_they_answered(site):
     assert "Start my own" not in b.ask("GET", "/account")[2]
 
 
+def test_a_field_outside_computing_works_too(site):
+    b = newcomer(site[0], **{**OWN, "track": "general"})
+    assert b.post("/api/capture", {"text": "Anatomy exam"})[0] == 201 
+    questions = b.get("/api/fit")[1]["questions"]  # the profile's, then the field's
+    assert questions[0].startswith("Does this help a course") and "Would someone you trust in your field recommend it?" in questions
+    assert not [p for p in site[1].store.load("google:id-alex")[1] if p.startswith(("profiles/", "tracks/"))]
+    assert "general" in site[1].store.load("google:id-alex")[1]["personal-os.yaml"]
+
+
 @pytest.mark.parametrize("stage,lanes", [("job", {"jobs", "portfolio", "admin"}), ("research", {"jobs", "research", "admin"})])
 def test_each_choice_opens_its_own_lanes_in_arabic_too(site, stage, lanes):
     b = Browser(site[0])
@@ -311,7 +320,8 @@ def test_only_made_up_notes_can_be_replaced_and_only_after_a_yes(site):
 
 def test_every_field_has_a_name_in_both_languages():
     for lang in ("en", "ar"):
-        assert set(web_app.web_pages.tracks(lang)) == set(web_space.setup_mod.available("tracks"))
+        names = web_app.web_pages.tracks(lang)
+        assert set(names) == set(web_space.setup_mod.available("tracks")) and list(names)[-1] == "general"
     assert set(web_app.WORDS["ar"]["tracks"]) == set(web_space.setup_mod.available("tracks"))
 
 

@@ -79,7 +79,7 @@ WORDS = {
         "tick": "ضع علامة في المربع أولًا للتأكيد.",
         "tracks": {"ai-ml": "الذكاء الاصطناعي وتعلّم الآلة", "cybersecurity": "الأمن السيبراني",
                    "data-engineering": "هندسة البيانات", "data-science": "علم البيانات",
-                   "software-engineering": "هندسة البرمجيات", "web-development": "تطوير الويب"}},
+                   "software-engineering": "هندسة البرمجيات", "web-development": "تطوير الويب", "general": "مجال آخر"}},
 }
 MARK = ('<svg viewBox="8 6 48 54" class="mark" aria-hidden="true"><path d="M19 53V28a14.5 14.5 0 1 1 14.5 14.5H29" '
         'pathLength="1"/><circle cx="33.5" cy="28" r="5.2"/></svg>')
@@ -96,7 +96,8 @@ def whole(lang: str, title: str, body: str) -> bytes:
 
 def tracks(lang: str) -> dict:
     setup = web_space.setup_mod
-    return {t: WORDS[lang]["tracks"].get(t) or setup.load_data("tracks", t)["name"] for t in setup.available("tracks")}
+    ids = sorted(setup.available("tracks"), key=lambda t: t == "general")  # "another field" comes last
+    return {t: WORDS[lang]["tracks"].get(t) or setup.load_data("tracks", t)["name"] for t in ids}
 
 
 def clean(text: str, limit: int) -> str:

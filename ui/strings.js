@@ -90,3 +90,12 @@ export const strings = {
     errGone: "تغيّر هذا العنصر في الأثناء. القائمة محدّثة الآن.", errOther: "لم ينجح ذلك: {text}", retry: "حاول مجددًا", open: "افتح الرابط",
   },
 };
+
+// The questions asked before a yes come from profiles/*.yaml, in English. One you change yourself is shown as you wrote it.
+export const arabicQuestions = {
+  "Does this help a course, exam or project due this term?": "هل يفيد هذا مقررًا أو امتحانًا أو مشروعًا في هذا الفصل؟",
+  "Would you still do it if nobody else were doing it?": "هل كنت ستفعله لو لم يكن أحد غيرك يفعله؟",
+  "What would you drop to make time for it?": "ما الذي ستتركه لتوفّر له وقتًا؟",
+  "Does this move a real application, interview or piece of research forward?": "هل يدفع هذا طلب توظيف أو مقابلة أو بحثًا حقيقيًا إلى الأمام؟",
+  "Will it still matter in 3 months?": "هل سيظل مهمًا بعد 3 أشهر؟",
+};

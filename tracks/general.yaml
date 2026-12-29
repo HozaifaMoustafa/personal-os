@@ -1,0 +1,44 @@
+# Track: any field without a file of its own. It fills templates inside the profile's lanes; it never adds lanes.
+id: general
+name: Another field
+topics:  # learning order
+  - name: The basic words and ideas of the field
+    stage: 1
+  - name: The books, courses or people most often recommended
+    stage: 1
+  - name: The core methods, practised on small tasks
+    stage: 2
+  - name: The usual tools, forms or equipment
+    stage: 2
+  - name: Real cases, from start to finish
+    stage: 3
+  - name: The rules, ethics and standards of the field
+    stage: 3
+  - name: One area to go deeper in
+    stage: 4
+projects:
+  beginner:
+    - A one-page summary of a topic, checked by someone who knows it
+    - A small task from a course, done again without help
+  intermediate:
+    - A real case written up from question to result
+    - Something useful made for one real person, with their feedback
+  advanced:
+    - A larger piece of work with a plan, a deadline and a review
+    - A talk, article or portfolio piece that explains your work to others
+tools: [a notes app, a calendar, a spreadsheet, the main tool of your field]
+interview_topics:
+  - Why this field, and why now
+  - A piece of work you are proud of, step by step
+  - A mistake and what you changed after it
+  - How you plan work with several deadlines
+exam_topics:
+  - The main terms, explained in your own words
+  - Past questions and worked examples
+role_keywords: [your job title, the same job title in another language]
+weekly_questions:
+  - What did you finish this week that someone else could see or use?
+  - Which one skill in your field needs practice next week?
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does it build a skill people in your field really use?
+  - Would someone you trust in your field recommend it?

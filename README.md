@@ -16,7 +16,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-534%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-558%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
@@ -159,7 +159,7 @@ Everything is generated from data files — **adding a track, connector or lane 
 | Layer | What it is | Ships with |
 |---|---|---|
 | **1. Profile** — who you are | Default lanes, templates, weekly prompts, fit questions | 🎓 `student` · 🧑‍💼 `graduate` (with a *job search* or *research* focus) |
-| **2. Track** — your field | Topic map in learning order, projects by level, tools, interview and exam checklists | `data-engineering` · `data-science` · `ai-ml` · `software-engineering` · `cybersecurity` · `web-development` |
+| **2. Track** — your field | Topic map in learning order, projects by level, tools, interview and exam checklists | `data-engineering` · `data-science` · `ai-ml` · `software-engineering` · `cybersecurity` · `web-development` · `general` (any other field) |
 | **3. Shared lanes** — either profile | Extra lanes you can switch on (max 6 lanes recommended) | `opportunities` (internships view for students, full-time leads for graduates) · `networking` · `learning-log` |
 | **4. Connectors** — optional, all OFF | External tools; read-only, drafts only | Gmail · Google Calendar · Google Drive and Sheets · GitHub · Notion/Obsidian · scheduled reminders · messaging drafts |
 
@@ -323,7 +323,7 @@ personal-os/
 ├── docs/                    # guides, such as capture shortcuts
 ├── examples/                # fictional demo and example answers
 ├── website/                 # the website for phones: a trial, for invited people only
-└── tests/                   # 534 tests, run on Linux, macOS and Windows
+└── tests/                   # 558 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:
 CLAUDE.md  PROTOCOL.md  HANDOFF.md  Decision_Log.md  Weekly_Log.md  models.md  personal-os.yaml

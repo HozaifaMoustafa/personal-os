@@ -1,6 +1,6 @@
 // The personal-os page. Plain JavaScript, no build step, nothing to install.
 // Captured text is data: it only ever reaches the page through textContent, never as HTML.
-import { strings } from "./strings.js";
+import { arabicQuestions, strings } from "./strings.js";
 
 const DAY = 86400000;
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -412,7 +412,7 @@ function reviewScreen() {
         h("td", {}, r.arrived), h("td", {}, r.decided), h("td", {}, r.expired))))),
     h("div", { class: "two" }, h("section", {}, h("h2", {}, t("thisWeekLet")), list(letGo)),
       long.length ? h("section", {}, h("h2", {}, t("stillOpen")), list(long.map((i) => [h("span", { dir: "auto" }, i.text), h("small", {}, t("openDays", { n: i.age_days }))]))) : null),
-    h("p", { class: "lead" }, t("reviewHelp")));
+    hosted ? null : h("p", { class: "lead" }, t("reviewHelp"))); // it needs a computer
 }
 
 const moreScreen = () => h("section", {}, h("h1", {}, t("more")), h("nav", { class: "big-links" }, navLink("lanes", t("lanes")), navLink("letgo", t("letgo")),
@@ -486,7 +486,7 @@ function showItem() {
   fillPanel(h("h2", { id: "panel-title", dir: "auto", tabindex: "-1" }, i.text), h("p", { class: "when" }, when),
     /^https?:\/\//.test(i.link || "") ? h("a", { href: i.link, target: "_blank", rel: "noopener noreferrer", class: "link" }, t("open"), " ", h("span", { dir: "ltr" }, new URL(i.link).hostname)) : null,
     i.ask_again ? h("p", { class: "still" }, t("stillWant", { n: waited }))
-      : questions.length ? h("div", { class: "questions" }, h("h3", {}, t("before")), h("ul", {}, questions.map((q) => h("li", { dir: "auto" }, q)))) : null,
+      : questions.length ? h("div", { class: "questions" }, h("h3", {}, t("before")), h("ul", {}, questions.map((q) => h("li", { dir: "auto" }, document.documentElement.lang === "ar" ? arabicQuestions[q] ?? q : q)))) : null,
     h("div", { class: "verdicts" }, verdict("do", "1", (x) => laneStep(x, "do")), verdict("schedule", "2", (x) => laneStep(x, "schedule")),
       verdict("park", "3", parkStep), verdict("drop", "4", dropStep)), step);
   if (i.ask_again) panel.querySelector(".verdict.drop").click(); // an old item leaves unless you say otherwise

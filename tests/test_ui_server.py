@@ -286,6 +286,13 @@ def test_every_word_exists_in_both_languages():
     assert used <= pairs[0].keys(), used - pairs[0].keys()
 
 
+def test_the_questions_before_a_yes_are_translated():
+    text = (ROOT / "ui" / "strings.js").read_text(encoding="utf-8")
+    for profile in setup_mod.available("profiles"):
+        for question in setup_mod.load_data("profiles", profile)["fit_questions"]:
+            assert f'"{question}": "' in text, question
+
+
 # ----------------------------------------------------------------- phones
 PHONE = "my-pc.tail1234.ts.net"
 
