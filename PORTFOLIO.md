@@ -17,15 +17,16 @@ updated: 2026-12-29
 - **Phase 5:** an optional people layer for mentors, supervisors and teammates.
 - **Phase 6:** a safe update tool, Arabic notes, guides and a monthly system review.
 - **After phase 6:** the web page, phone access and the visual identity.
+- **Trial:** a website version for people who only have a phone, with Google sign-in and a separate workspace each. Invited people only. Its maker has used it on a real Android phone.
 
 | What | Number | How it was counted |
 |---|---|---|
-| Automated tests | 558 | `python -m pytest --collect-only -q` |
+| Automated tests | 640 | `python -m pytest --collect-only -q` |
 | Command-line tools | 15 | Python files in `tools/` whose name does not start with `_` |
 | Claude Code skills | 15 | folders in `.claude/skills/` |
-| Tracks | 6 | YAML files in `tracks/` |
+| Tracks | 7 | YAML files in `tracks/` |
 | Lane types | 11 | YAML files in `lane_types/` |
-| Profiles | 2 | YAML files in `profiles/` |
+| Profiles | 3 | YAML files in `profiles/` |
 | Connectors | 7 | YAML files in `connectors/` |
 | Note languages | 2 | folders in `templates/locales/` |
 
@@ -56,7 +57,7 @@ When more arrives than you can decide about, how do you choose what to skip on p
 ### The data
 
 - It stores captured items, decisions with their reasons, open work for each lane, and weekly reviews.
-- Everything is plain Markdown and YAML in one folder on the user's computer. There is no database and no account.
+- Everything is plain Markdown and YAML in one folder on the user's computer. There is no database and no account. (The website trial is separate: it needs both.)
 - Notes are left out of git by default. The tools and the page make no outbound network calls.
 
 ### The method
@@ -73,7 +74,7 @@ When more arrives than you can decide about, how do you choose what to skip on p
 - A web page to see the week, decide on 5 items at a time, and review what was let go. It works with a keyboard and at phone size.
 - Optional phone access, off by default, with one-time pairing codes. It was tested with a simulated connection, and not yet on a real phone.
 - Notes and the web page in English and Arabic, with a right-to-left layout.
-- 558 tests that run on Linux, macOS and Windows, with Python 3.10 and 3.13.
+- 640 tests that run on Linux, macOS and Windows, with Python 3.10 and 3.13.
 
 ### My part
 

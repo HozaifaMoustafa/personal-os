@@ -97,5 +97,6 @@ export const arabicQuestions = {
   "Would you still do it if nobody else were doing it?": "هل كنت ستفعله لو لم يكن أحد غيرك يفعله؟",
   "What would you drop to make time for it?": "ما الذي ستتركه لتوفّر له وقتًا؟",
   "Does this move a real application, interview or piece of research forward?": "هل يدفع هذا طلب توظيف أو مقابلة أو بحثًا حقيقيًا إلى الأمام؟",
+  "Does this move your work or a skill you need forward?": "هل يدفع هذا عملك أو مهارة تحتاجها إلى الأمام؟",
   "Will it still matter in 3 months?": "هل سيظل مهمًا بعد 3 أشهر؟",
 };

@@ -135,7 +135,8 @@ def seed_inboxes(ws):
 
 
 @pytest.mark.parametrize("start,to,focus", [("student", "graduate", None), ("student", "graduate", "research"),
-                                            ("graduate", "student", None)])
+                                            ("graduate", "student", None), ("student", "working", None), ("graduate", "working", None),
+                                            ("working", "student", None), ("working", "graduate", None)])
 def test_switch_profile_keeps_every_line(run_setup, start, to, focus):
     _, ws = run_setup({"profile": start, "mode": "full", "tracks": ["data-science"],
                        "shared_lanes": ["opportunities", "learning-log"]})

@@ -8,6 +8,7 @@ import web_space
 
 # answer on the page -> the profile and focus setup.py knows
 STAGES = {"study": {"profile": "student"}, "job": {"profile": "graduate", "focus": "job-search"},
+          "work": {"profile": "working"},
           "research": {"profile": "graduate", "focus": "research"}}
 WEEK_STARTS = ("saturday", "sunday", "monday")
 MAX_NAME, MAX_GOAL = 40, 160
@@ -26,11 +27,13 @@ WORDS = {
         "name": "What should we call you?", "stage": "What are you doing now?",
         "study": "Studying", "study_hint": "Courses, study and admin",
         "job": "Looking for a job", "job_hint": "Jobs, portfolio and admin",
+        "work": "Working", "work_hint": "Projects, skills and admin",
         "research": "Doing research", "research_hint": "Research, jobs and admin",
         "track": "What is your field?", "week": "Which day does your week start?",
         "saturday": "Saturday", "sunday": "Sunday", "monday": "Monday",
         "goal": "What is your main goal right now?", "goal_hint": "One sentence. You can leave it empty.",
         "goal_study": "Finish this term with every deadline met.", "goal_job": "Find a full-time job in my field.",
+        "goal_work": "Finish what matters at work each week and keep learning.",
         "goal_research": "Move my research forward every week.",
         "create": "Create my workspace", "demo": "Look around with made-up notes first",
         "missing": "Please answer every question except the goal.",
@@ -59,11 +62,13 @@ WORDS = {
         "name": "بماذا نناديك؟", "stage": "ماذا تفعل الآن؟",
         "study": "أدرس", "study_hint": "المقررات والمذاكرة والأمور الإدارية",
         "job": "أبحث عن عمل", "job_hint": "الوظائف ومعرض الأعمال والأمور الإدارية",
+        "work": "أعمل في وظيفة", "work_hint": "المشاريع والمهارات والأمور الإدارية",
         "research": "أعمل على بحث", "research_hint": "البحث والوظائف والأمور الإدارية",
         "track": "ما مجالك؟", "week": "بأي يوم يبدأ أسبوعك؟",
         "saturday": "السبت", "sunday": "الأحد", "monday": "الاثنين",
         "goal": "ما هدفك الرئيسي الآن؟", "goal_hint": "جملة واحدة. يمكنك تركها فارغة.",
         "goal_study": "إنهاء هذا الفصل مع الالتزام بكل المواعيد.", "goal_job": "الحصول على وظيفة بدوام كامل في مجالي.",
+        "goal_work": "إنهاء المهم في عملي كل أسبوع والاستمرار في التعلّم.",
         "goal_research": "التقدّم في بحثي كل أسبوع.",
         "create": "أنشئ مساحتي", "demo": "ألقِ نظرة أولًا بملاحظات خيالية",
         "missing": "من فضلك أجب عن كل الأسئلة ما عدا الهدف.",

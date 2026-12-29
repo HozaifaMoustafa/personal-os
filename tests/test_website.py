@@ -267,7 +267,8 @@ def test_a_field_outside_computing_works_too(site):
     assert "general" in site[1].store.load("google:id-alex")[1]["personal-os.yaml"]
 
 
-@pytest.mark.parametrize("stage,lanes", [("job", {"jobs", "portfolio", "admin"}), ("research", {"jobs", "research", "admin"})])
+@pytest.mark.parametrize("stage,lanes", [("job", {"jobs", "portfolio", "admin"}), ("work", {"projects", "skills", "admin"}),
+                                         ("research", {"jobs", "research", "admin"})])
 def test_each_choice_opens_its_own_lanes_in_arabic_too(site, stage, lanes):
     b = Browser(site[0])
     b.sign_in("sara", demo=False)

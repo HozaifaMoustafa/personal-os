@@ -36,6 +36,18 @@ notes are fictional and are forgotten when you stop it. Never put `try_locally.p
 - `wsgi.py`: the real site. It reads its settings from environment variables and will not start if one
   is missing.
 
+## What is left
+
+In this order. Nothing below exists yet.
+
+1. **First friends.** Two or three invited people on different phones. Fix what they do not understand first.
+2. **Change your answers.** Edit the goal, field and stage after the workspace is made.
+3. **Weekly review on the phone.** Today the written review needs a computer.
+4. **Your own AI tool, optional.** Connect the assistant you already use, with your own account. The site itself
+   never calls an AI, and nobody uses the maintainer's account.
+5. **Before opening it to everyone.** A privacy page, a check of Egypt's data protection law (151 of 2020), limits
+   against abuse, and a tested backup.
+
 ## Tests
 
 `python -m pytest tests/test_website.py` uses a store in memory. To run the same tests on a real MongoDB as

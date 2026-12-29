@@ -1,0 +1,29 @@
+# Profile: who the user is. Schema: schemas/profile.yaml
+id: working
+name: Working
+description: Someone with a job they are not trying to leave, keeping work projects, new skills and life admin moving.
+default_goal: Finish what matters at work each week and keep learning.
+lanes: [projects, skills, portfolio, admin]
+lite_lanes: [projects, skills, admin]
+shared_lane_views:
+  opportunities: internships  # the one view that keeps its own tracker when there is no jobs lane
+migrate_from:  # used by /switch-profile when someone starts a job
+  student:
+    courses: [skills]
+    study: [skills]
+    projects: [projects]
+    admin: [admin]
+  graduate:
+    research: [projects]
+    jobs: [admin]
+    portfolio: [portfolio, projects]
+    skills: [skills]
+    admin: [admin]
+fit_questions:  # asked by /triage before DO or SCHEDULE (max 3)
+  - Does this move your work or a skill you need forward?
+  - Will it still matter in 3 months?
+  - What would you drop to make time for it?
+weekly_prompts:
+  - What did you finish this week, and who is still waiting for something from you?
+  - Which task keeps moving to next week, and what is its smallest first step?
+  - What did you learn that you would do differently next time?
