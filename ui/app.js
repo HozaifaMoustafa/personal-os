@@ -89,7 +89,8 @@ const lineItems = () => board.lanes.flatMap((l) => l.items.map((i) => ({ ...i, l
 const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.date.localeCompare(b.date);
 const undecidedNow = () => board.undecided.filter((i) => !i.due || i.due >= board.today);
 
-async function refresh() {
+async function refresh(quiet = false) { // quiet: the page is already on screen, draw it again only if something changed
+  const before = quiet && JSON.stringify([board, extra]);
   try {
     board = await api("/api/board");
     sessionStorage.removeItem("reloaded");
@@ -104,6 +105,7 @@ async function refresh() {
     } else if (page === "phone" && onComputer) {
       extra = { phone: { ...(await api("/api/phone")), code: extra.phone?.code } };
     }
+    if (page !== route() || before === JSON.stringify([board, extra])) return;
     render();
   } catch (e) {
     if (e.code === "not_paired") return renderPairing();
@@ -554,9 +556,19 @@ function showEnd() {
 // ---------------------------------------------------------------- events
 panel.addEventListener("close", () => document.body.append(toastBox));
 panel.addEventListener("click", (e) => { if (e.target === panel) panel.close(); });
-addEventListener("hashchange", () => { scrollTo(0, 0); refresh(); });
+const NEEDS = { letgo: "parked", review: "flow", phone: "phone" }; // what these screens have to fetch first
+addEventListener("hashchange", () => {
+  const need = NEEDS[route()];
+  if (!board || (need && !extra[need])) { scrollTo(0, 0); return refresh(); }
+  const show = () => { scrollTo(0, 0); render(); };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const turn = document.startViewTransition(show);
+    for (const step of [turn.ready, turn.finished, turn.updateCallbackDone]) step.catch(() => {}); // skipped when the next tap comes first
+    turn.updateCallbackDone.then(() => refresh(true));
+  } else { show(); refresh(true); }
+});
 small.addEventListener("change", () => board && render());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && board && !panel.open) refresh(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && board && !panel.open) refresh(true); });
 addEventListener("keydown", (e) => {
   if (!board || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea")) return;
   if (panel.open) return panel.querySelector(`.verdict[data-key="${CSS.escape(e.key)}"]`)?.click();
