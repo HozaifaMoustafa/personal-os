@@ -8,7 +8,8 @@ const app = document.getElementById("app");
 const panel = document.getElementById("panel");
 const toastBox = document.getElementById("toast");
 const token = document.querySelector('meta[name="personal-os-token"]')?.content || "";
-const onComputer = ["127.0.0.1", "localhost"].includes(location.hostname);
+const hosted = Boolean(document.querySelector('meta[name="personal-os-site"]')); // signed in to the website, see site/
+const onComputer = !hosted && ["127.0.0.1", "localhost"].includes(location.hostname);
 
 let board = null;
 let lang = navigator.language?.startsWith("ar") ? "ar" : "en";
@@ -48,9 +49,10 @@ const longDate = (d) => format(d, { weekday: "long", day: "numeric", month: "lon
 async function api(path, body) {
   let response;
   try {
-    response = await fetch(path, body === undefined ? {} : {
+    const day = hosted ? { "X-Personal-OS-Day": new Date().toLocaleDateString("en-CA") } : {}; // the server is in another time zone
+    response = await fetch(path, body === undefined ? { headers: day } : {
       method: "POST", body: JSON.stringify(body),
-      headers: { "Content-Type": "application/json", "X-Personal-OS-Token": token },
+      headers: { "Content-Type": "application/json", "X-Personal-OS-Token": token, ...day },
     });
   } catch {
     throw Object.assign(new Error("offline"), { code: "offline" });
@@ -58,6 +60,7 @@ async function api(path, body) {
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;
   const error = data.error || { code: "offline", message: response.statusText };
+  if (error.code === "signed_out") location.assign("/signin");
   if (error.code === "bad_token" && !sessionStorage.getItem("reloaded")) {
     sessionStorage.setItem("reloaded", "1"); // the server restarted: its page carries the new token
     location.reload();
@@ -65,7 +68,7 @@ async function api(path, body) {
   throw Object.assign(new Error(error.message), error);
 }
 
-const errorText = (e) => ({ offline: t("errOffline"), not_found: t("errGone"), bad_code: t("errBadCode") })[e.code]
+const errorText = (e) => ({ offline: t(hosted ? "errNoInternet" : "errOffline"), full: t("errFull"), busy: t("errBusy"), not_found: t("errGone"), bad_code: t("errBadCode") })[e.code]
   || t("errOther", { text: e.message });
 
 let toastTimer;
@@ -124,6 +127,8 @@ function logo() {
     h("circle", { cx: "33.5", cy: "28", r: "5.2" }));
 }
 
+const accountLink = (cls) => (hosted ? h("a", { href: "/account", class: cls }, t("account")) : null);
+
 // The maker's signature: a plain link. Nothing is loaded from there.
 const signature = () => h("a", { href: "https://hozaifamoustafa.vercel.app", target: "_blank", rel: "noopener noreferrer", class: "maker" }, t("madeBy"));
 
@@ -146,7 +151,7 @@ function render() {
     h("nav", { "aria-label": t("menu") }, navLink("week", t("week")), decideButton(waiting), navLink("lanes", t("lanes")),
       navLink("letgo", t("letgo")), navLink("review", t("review"))),
     board.main_goal ? h("div", { class: "goal" }, h("strong", {}, t("mainGoal")), h("p", { dir: "auto" }, board.main_goal)) : null,
-    onComputer ? h("a", { href: "#phone", class: "quiet", "aria-current": page === "phone" ? "page" : null }, t("phone")) : null, signature());
+    onComputer ? h("a", { href: "#phone", class: "quiet", "aria-current": page === "phone" ? "page" : null }, t("phone")) : null, accountLink("quiet"), signature());
   const tabs = h("nav", { class: "tabs", "aria-label": t("menu") }, navLink("today", t("today")), decideButton(0),
     navLink("week", t("weekShort")), navLink("more", t("more")));
   const main = h("main", { class: `page-${page}` }, small.matches ? null : captureBox(), screens[page]());
@@ -411,7 +416,7 @@ function reviewScreen() {
 }
 
 const moreScreen = () => h("section", {}, h("h1", {}, t("more")), h("nav", { class: "big-links" }, navLink("lanes", t("lanes")), navLink("letgo", t("letgo")),
-  navLink("review", t("review")), onComputer ? navLink("phone", t("phone")) : null),
+  navLink("review", t("review")), onComputer ? navLink("phone", t("phone")) : null, accountLink(null)),
 board.main_goal ? h("div", { class: "goal" }, h("strong", {}, t("mainGoal")), h("p", { dir: "auto" }, board.main_goal)) : null, signature());
 
 function phoneScreen() {

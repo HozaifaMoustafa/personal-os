@@ -1,0 +1,42 @@
+# The website (trial)
+
+The same page and the same rules as on a computer, for people who only have a phone. Everyone signs in
+with Google and gets a workspace of their own. It is in development: not online yet, and only for
+invited people when it is.
+
+This folder is separate from the rest of personal-os. `setup.py` never copies it into a workspace, and
+the tools on your computer do not need it.
+
+## Try it on this computer
+
+```
+python site/try_locally.py
+```
+
+Open http://localhost:8800 and pick a made-up person. Nothing to install and no accounts needed. The
+notes are fictional and are forgotten when you stop it. Never put `try_locally.py` on the internet.
+
+## How it differs from personal-os on a computer
+
+| | On a computer | Website |
+|---|---|---|
+| Notes | Files in your folder | The same files, in a MongoDB database |
+| Who can read them | You | You, and technically whoever runs the site |
+| Network | No outbound calls | Google for sign-in, MongoDB for storage |
+| Extra packages | None | `pymongo` (see `requirements.txt`) |
+
+## How it works
+
+- `web_app.py`: sign-in pages, sessions and the API. The person always comes from the session.
+- `web_login.py`: sign in with Google. It asks for the account id and email address only.
+- `web_space.py`: opens one person's files in a temporary folder and runs the normal tools on them.
+- `web_store.py`: saves workspaces and sessions. A save is refused if another device saved first, and
+  the change is then made again on the newer notes.
+- `wsgi.py`: the real site. It reads its settings from environment variables and will not start if one
+  is missing.
+
+## Tests
+
+`python -m pytest tests/test_site.py` uses a store in memory. To run the same tests on a real MongoDB as
+well, install `site/requirements.txt` and set `POS_TEST_MONGODB_URI`. Each run makes its own database
+and removes it.

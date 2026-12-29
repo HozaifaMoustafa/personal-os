@@ -3,7 +3,7 @@
 export const strings = {
   en: {
     today: "Today", week: "This week", weekShort: "Week", decide: "Decide", lanes: "Lanes", letgo: "Let go", review: "Review",
-    more: "More", phone: "Use on your phone", madeBy: "Made by Hozaifa Moustafa", mainGoal: "Main goal", menu: "Main menu",
+    more: "More", phone: "Use on your phone", account: "Your account", madeBy: "Made by Hozaifa Moustafa", mainGoal: "Main goal", menu: "Main menu",
     capturePlaceholder: "What just arrived?", capture: "Capture", captured: "Captured. Decide on it later.",
     noDate: "No date", orDate: "Or {date}?", setDate: "Set a date", dateHint: "Dates are read in English only. Set one here if it has a deadline.",
     previous: "Previous", next: "Next", oneWeek: "Week", twoWeeks: "2 weeks", range: "{from} to {to}",
@@ -41,12 +41,13 @@ export const strings = {
     pairedPhones: "Paired phones: {n}", unpair: "Unpair all phones", unpaired: "All phones are unpaired.",
     pairTitle: "Pair this phone", pairBody: "On your computer, open “Use on your phone” and show a pairing code. Type it here.", pairCode: "Pairing code", pair: "Pair",
     errBadCode: "That code is wrong or has expired. Get a new one on your computer.",
+    errNoInternet: "Cannot reach personal-os. Check your internet connection.", errFull: "Your workspace is full.", errBusy: "Saved from another device at the same moment. Try again.",
     errOffline: "Cannot reach personal-os. Check that the server is running on your computer.",
     errGone: "This item changed in the meantime. The list is up to date again.", errOther: "That did not work: {text}", retry: "Try again", open: "Open link",
   },
   ar: {
     today: "اليوم", week: "هذا الأسبوع", weekShort: "الأسبوع", decide: "قرّر", lanes: "المسارات", letgo: "ما تركته", review: "المراجعة",
-    more: "المزيد", phone: "الاستخدام من الهاتف", madeBy: "صنعه حذيفة مصطفى", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
+    more: "المزيد", phone: "الاستخدام من الهاتف", account: "حسابك", madeBy: "صنعه حذيفة مصطفى", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
     capturePlaceholder: "ما الذي وصلك الآن؟", capture: "التقاط", captured: "تم الالتقاط. قرّر بشأنه لاحقًا.",
     noDate: "بلا موعد", orDate: "أم {date}؟", setDate: "حدّد موعدًا", dateHint: "تُقرأ التواريخ المكتوبة بالإنجليزية فقط. حدّد الموعد هنا إن وُجد.",
     previous: "السابق", next: "التالي", oneWeek: "أسبوع", twoWeeks: "أسبوعان", range: "{from} – {to}",
@@ -84,6 +85,7 @@ export const strings = {
     pairedPhones: "الهواتف المرتبطة: {n}", unpair: "إلغاء ربط كل الهواتف", unpaired: "أُلغي ربط كل الهواتف.",
     pairTitle: "اربط هذا الهاتف", pairBody: "على حاسوبك، افتح «الاستخدام من الهاتف» وأظهر رمز الربط، ثم اكتبه هنا.", pairCode: "رمز الربط", pair: "ربط",
     errBadCode: "الرمز خاطئ أو انتهت صلاحيته. احصل على رمز جديد من حاسوبك.",
+    errNoInternet: "تعذّر الوصول إلى personal-os. تحقق من اتصالك بالإنترنت.", errFull: "مساحتك ممتلئة.", errBusy: "حُفظ تغيير من جهاز آخر في اللحظة نفسها. حاول مجددًا.",
     errOffline: "تعذّر الوصول إلى personal-os. تأكد من أن الخادم يعمل على حاسوبك.",
     errGone: "تغيّر هذا العنصر في الأثناء. القائمة محدّثة الآن.", errOther: "لم ينجح ذلك: {text}", retry: "حاول مجددًا", open: "افتح الرابط",
   },

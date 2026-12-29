@@ -50,4 +50,4 @@ def test_portfolio_and_brand_stay_out_of_workspaces():
     import setup as setup_mod
     import update
     shipped = {*setup_mod.RUNTIME_ITEMS, *update.REPO_ITEMS}
-    assert not shipped & {"PORTFOLIO.md", "brand"}
+    assert not shipped & {"PORTFOLIO.md", "brand", "site"}
