@@ -46,7 +46,7 @@ export const strings = {
   },
   ar: {
     today: "اليوم", week: "هذا الأسبوع", weekShort: "الأسبوع", decide: "قرّر", lanes: "المسارات", letgo: "ما تركته", review: "المراجعة",
-    more: "المزيد", phone: "الاستخدام من الهاتف", madeBy: "من صنع Hozaifa Moustafa", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
+    more: "المزيد", phone: "الاستخدام من الهاتف", madeBy: "صنعه حذيفة مصطفى", mainGoal: "الهدف الرئيسي", menu: "القائمة الرئيسية",
     capturePlaceholder: "ما الذي وصلك الآن؟", capture: "التقاط", captured: "تم الالتقاط. قرّر بشأنه لاحقًا.",
     noDate: "بلا موعد", orDate: "أم {date}؟", setDate: "حدّد موعدًا", dateHint: "تُقرأ التواريخ المكتوبة بالإنجليزية فقط. حدّد الموعد هنا إن وُجد.",
     previous: "السابق", next: "التالي", oneWeek: "أسبوع", twoWeeks: "أسبوعان", range: "{from} – {to}",

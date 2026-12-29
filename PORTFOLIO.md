@@ -1,6 +1,6 @@
 ---
 title: personal-os
-status: Version 0.2.0. Newest: a web page in English and Arabic, with optional phone access
+status: Version 0.3.0. Newest: a web page in English and Arabic, with optional phone access
 building: true
 summary: More arrives than a student can decide about: courses, deadlines, events, trends. personal-os collects it in one place and helps you do, schedule, park or drop each item, in plain files on your own computer. Works in English and Arabic.
 stack: [Python, JavaScript, HTML, CSS, Markdown, YAML, Claude Code, Git, GitHub Actions, pytest]
@@ -39,7 +39,7 @@ updated: 2026-12-29
 
 ## Identity
 
-- **Idea:** TO CONFIRM
+- **Idea:** A P drawn in one line, like a lane, around a yellow dot: the one thing you are deciding on now.
 - **Mark:** [brand/mark.svg](brand/mark.svg)
 - **Background:** `#f4f8f7`
 - **Main:** `#0c5c63`
@@ -77,7 +77,7 @@ When more arrives than you can decide about, how do you choose what to skip on p
 
 ### My part
 
-TO CONFIRM
+I designed personal-os: the problem, the rules (one inbox, four choices, a cap on commitments, nothing sent without my word), the lanes and how the web page should feel. I built it with Claude Code: I decide, review and test, and it writes code with me.
 
 ### Three design decisions
 
