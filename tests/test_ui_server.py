@@ -181,11 +181,13 @@ def test_rejects_foreign_host_and_origin(server):
 
 
 def test_static_placeholder_then_built_ui_with_token_and_no_traversal(server):
+    import shutil
+    shutil.rmtree(server.ws / "ui")  # a workspace without the page still answers
     status, page, resp = server("GET", "/")
     assert status == 200 and "local server is running" in page
     assert "default-src 'self'" in resp.getheader("Content-Security-Policy")
-    dist = server.ws / "ui" / "dist"
-    dist.mkdir(parents=True)
+    dist = server.ws / "ui"
+    dist.mkdir(parents=True, exist_ok=True)
     (dist / "index.html").write_text("<!doctype html><html><head><title>x</title></head><body>app</body></html>",
                                      encoding="utf-8")
     (dist / "app.js").write_text("console.log(1)", encoding="utf-8")
@@ -210,3 +212,197 @@ def test_server_imports_no_outbound_network_modules():
     text = (ROOT / "tools" / "ui_server.py").read_text(encoding="utf-8")
     for banned in ("urllib.request", "http.client", "requests", "smtplib", "webbrowser", "subprocess", "ftplib"):
         assert f"import {banned}" not in text and f"from {banned}" not in text, banned
+
+
+# ----------------------------------------------------------------- board, done, flow
+def test_board_has_what_the_page_needs(server):
+    status, b, _ = server("GET", "/api/board")
+    assert status == 200 and b["today"] == TODAY and b["language"] == "en" and b["cap"] == 5
+    assert [lane["title"] for lane in b["lanes"]] == ["Admin", "Courses & Assignments", "Study Plan & Exams"]
+    assert all(i["key"] for lane in b["lanes"] for i in lane["items"])
+    assert len(b["undecided"]) == 12
+    by_id = {i["id"]: i for i in b["undecided"]}
+    batch = [by_id[i] for i in b["batch"]]
+    assert len(batch) == 5 and all(not i["due"] or i["due"] >= TODAY for i in batch)
+    assert batch[-1]["ask_again"] and not batch[-1]["due"]  # one place is kept for the oldest item with no deadline
+
+
+def test_done_and_undo_change_one_line_only(server):
+    line = next(i for lane in server("GET", "/api/board")[1]["lanes"] for i in lane["items"] if not i["done"])
+    before = snapshot(server.ws)
+    status, done, _ = server("POST", "/api/done", {"key": line["key"]})
+    assert status == 200 and done["done"] == TODAY and done["key"] != line["key"]
+    assert server("POST", "/api/done", {"key": line["key"]})[0] == 404  # already done
+    status, back, _ = server("POST", "/api/done", {"key": done["key"], "undo": True})
+    assert status == 200 and back["key"] == line["key"] and back["done"] is None
+    assert snapshot(server.ws) == before
+    assert server("POST", "/api/done", {"key": "zz"})[0] == 404
+    assert server("POST", "/api/done", {})[0] == 400
+
+
+def test_flow_counts_each_item_once(server):
+    ids = [i["id"] for i in server("GET", "/api/captures")[1]]
+    server("POST", "/api/triage/apply", {"batch": [{"id": ids[3], "verdict": "park", "revisit": "in 2 weeks"}]})
+    server("POST", "/api/triage/apply", {"batch": [{"id": ids[3], "verdict": "drop", "reason": "no"}]})
+    status, rows, _ = server("GET", "/api/flow?weeks=3")
+    assert status == 200 and len(rows) == 3
+    assert set(rows[0]) == {"week_start", "arrived", "decided", "expired"}
+    assert rows[-1]["decided"] == 1  # parked, then dropped: one decision about one item
+    assert server("GET", "/api/flow?weeks=0")[0] == 400
+
+
+# ----------------------------------------------------------------- the page itself
+def test_page_ships_with_the_workspace_and_keeps_to_the_security_policy(server):
+    import re
+    status, page, resp = server("GET", "/")
+    assert status == 200 and TOKEN in page and "unsafe" not in resp.getheader("Content-Security-Policy")
+    assert " style=" not in page and "<style" not in page and not re.search(r"<script(?![^>]*src=)", page)
+    for path in re.findall(r'(?:href|src)="(/[^"]+)"', page):
+        status, _, resp = server("GET", path) if not path.endswith((".png", ".woff2")) else (200, None, None)
+        assert status == 200 and (resp is None or "text/html" not in resp.getheader("Content-Type")), path
+        assert (ROOT / "ui" / path[1:]).is_file(), path
+    js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+    for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+        assert banned not in js, f"{banned}: captured text must never be parsed as HTML"
+    for f in (ROOT / "ui").rglob("*"):
+        if f.suffix in (".js", ".css", ".html"):
+            hosts = re.findall(r"https?://(?!www\.w3\.org)[\w.]+", f.read_text(encoding="utf-8"))
+            assert not hosts, f"{f.name} must not load anything from {hosts}"
+
+
+def test_every_word_exists_in_both_languages():
+    import re
+    text = (ROOT / "ui" / "strings.js").read_text(encoding="utf-8")
+    en, ar = text.split("\n  ar: {")
+    pairs = [dict(re.findall(r'(\w+): "((?:[^"\\]|\\.)*)"', part)) for part in (en, ar)]
+    assert pairs[0].keys() == pairs[1].keys()
+    for key in pairs[0]:
+        names = [set(re.findall(r"\{(\w+)\}", p[key])) for p in pairs]
+        assert names[0] == names[1], key
+    used = set(re.findall(r'\bt\("(\w+)"', (ROOT / "ui" / "app.js").read_text(encoding="utf-8")))
+    assert used <= pairs[0].keys(), used - pairs[0].keys()
+
+
+# ----------------------------------------------------------------- phones
+PHONE = "my-pc.tail1234.ts.net"
+
+
+@pytest.fixture
+def phone(tmp_path):
+    ws = tmp_path / "demo"
+    assert setup_mod.main(["--demo", "--target", str(ws), "--today", TODAY]) == 0
+    httpd, app = ui_server.make_server(ws, 0, token=TOKEN, today=TODAY, phone_host=PHONE)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+
+    def call(method, path, body=None, cookie=None, proxied=True, **headers):
+        """A request the way `tailscale serve` forwards it: its own X-Forwarded-Host, the caller's Host."""
+        h = {"Host": PHONE, "X-Forwarded-Host": PHONE} if proxied else {"Host": f"127.0.0.1:{port}"}
+        if method == "POST":
+            h |= {"Origin": f"https://{PHONE}" if proxied else f"http://127.0.0.1:{port}", "X-Personal-OS-Token": TOKEN}
+        if cookie:
+            h["Cookie"] = cookie
+        h |= {k.replace("_", "-"): v for k, v in headers.items()}
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request(method, path, body=json.dumps(body) if body is not None else None,
+                     headers={k: v for k, v in h.items() if v is not None})
+        resp = conn.getresponse()
+        raw = resp.read().decode("utf-8")
+        conn.close()
+        return resp.status, json.loads(raw) if "json" in resp.getheader("Content-Type", "") else raw, resp
+
+    call.app, call.ws, call.port = app, ws, port
+    yield call
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def pair(phone):
+    code = phone("POST", "/api/phone/code", {}, proxied=False)[1]["code"]
+    status, _, resp = phone("POST", "/api/pair", {"code": code}, X_Personal_OS_Token=None)
+    assert status == 200
+    return resp.getheader("Set-Cookie"), code
+
+
+def test_unpaired_phone_sees_nothing_personal(phone):
+    status, page, _ = phone("GET", "/")
+    assert status == 200 and TOKEN not in page
+    for path in ("/api/board", "/api/config", "/api/captures", "/api/lanes/courses/inbox", "/api/phone", "/api/nope"):
+        status, data, _ = phone("GET", path)
+        assert (status, data["error"]["code"]) == (401, "not_paired"), path
+    # even with the right token, a change needs a paired phone
+    assert phone("POST", "/api/capture", {"text": "x"})[0] == 401
+    assert phone("GET", "/api/board", cookie="personal_os_phone=guess")[0] == 401
+
+
+def test_pairing_works_once_and_can_be_undone(phone):
+    cookie, code = pair(phone)
+    assert all(part in cookie for part in ("HttpOnly", "Secure", "SameSite=Lax"))
+    key = cookie.split(";")[0]
+    assert TOKEN in phone("GET", "/", cookie=key)[1]
+    assert phone("GET", "/api/board", cookie=key)[0] == 200
+    assert phone("POST", "/api/capture", {"text": "from the phone"}, cookie=key)[0] == 201
+    assert phone("POST", "/api/capture", {"text": "x"}, cookie=key, X_Personal_OS_Token="wrong")[0] == 401
+    assert phone("POST", "/api/capture", {"text": "x"}, cookie=key, Origin="https://evil.example")[0] == 403
+    assert phone("POST", "/api/pair", {"code": code})[0] == 403  # a code works once
+    stored = (phone.ws / ".personal-os" / "phones.json").read_text(encoding="utf-8")
+    assert key.split("=")[1] not in stored  # only a hash is kept
+    # a phone cannot make codes or unpair others
+    assert phone("POST", "/api/phone/code", {}, cookie=key)[1]["error"]["code"] == "local_only"
+    assert phone("POST", "/api/phone/forget", {}, cookie=key)[0] == 403
+    assert phone("POST", "/api/phone/forget", {}, proxied=False)[1]["paired"] == 0
+    assert phone("GET", "/api/board", cookie=key)[0] == 401
+
+
+def test_a_device_behind_the_proxy_cannot_pretend_to_be_this_computer(phone):
+    for host in (f"127.0.0.1:{phone.port}", f"localhost:{phone.port}", "other.tail1234.ts.net"):
+        status, page, _ = phone("GET", "/", Host=host)
+        assert status == 403 and TOKEN not in str(page), host
+        assert phone("GET", "/api/board", Host=host)[0] == 403
+    # without proxy headers the phone name is not a way in either
+    assert phone("GET", "/api/board", X_Forwarded_Host=None)[0] == 403
+    # Tailscale Funnel is the open internet: refused even for a paired phone
+    key = pair(phone)[0].split(";")[0]
+    assert phone("GET", "/api/board", cookie=key, Tailscale_Funnel_Request="?1")[0] == 403
+
+
+def test_phone_access_is_off_by_default(server):
+    conn = http.client.HTTPConnection("127.0.0.1", server.port, timeout=10)
+    conn.request("GET", "/", headers={"Host": PHONE, "X-Forwarded-Host": PHONE})
+    assert conn.getresponse().status == 403
+    conn.close()
+    assert server("GET", "/api/phone")[1] == {"on": False, "url": None, "paired": 0}
+    assert server("POST", "/api/phone/code", {})[0] == 400
+
+
+def test_codes_expire_and_stop_after_wrong_tries(tmp_path):
+    import datetime as dt
+    import _phone
+    now = [0.0]
+    day = dt.date.fromisoformat(TODAY)
+    p = _phone.Pairing(tmp_path, clock=lambda: now[0])
+    assert p.redeem("", day) is None and p.redeem("AAAA-AAAA", day) is None  # no code yet
+    code = p.new_code()
+    now[0] = _phone.CODE_SECONDS + 1
+    assert p.redeem(code, day) is None
+    code = p.new_code()
+    for _ in range(_phone.MAX_TRIES):
+        assert p.redeem("wrong", day) is None
+    assert p.redeem(code, day) is None
+    key = p.redeem(p.new_code().lower().replace("-", " "), day)
+    assert p.knows(key, day) and not p.knows(key, day + dt.timedelta(days=_phone.KEEP_DAYS))
+    (tmp_path / _phone.STORE).write_text("{broken", encoding="utf-8")
+    assert not p.knows(key, day)  # unreadable: nobody is paired
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("https://My-PC.tail1234.ts.net/", PHONE), ("my-pc.tail1234.ts.net.", PHONE),
+    ("localhost", None), ("192.168.1.5", None), ("http://x.ts.net", None), ("a b.ts.net", None), ("x.ts.net:443", None),
+])
+def test_phone_name_is_checked(value, expected):
+    import _phone
+    if expected:
+        assert _phone.clean_host(value) == expected
+    else:
+        with pytest.raises(ValueError):
+            _phone.clean_host(value)

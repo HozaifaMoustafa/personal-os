@@ -8,6 +8,7 @@ inbox:
     days_ago: 2
     from: hq
     what: Databases CW2 (normalisation report) due in 9 days. Outline the sections.
+    due_in: 7
   - lane: courses
     days_ago: 20
     from: user
@@ -21,6 +22,7 @@ inbox:
     days_ago: 4
     from: courses
     what: Weak topic from quiz 3, hypothesis testing (one-sided vs two-sided)
+    due_in: 3
   - lane: study
     days_ago: 1
     from: hq
@@ -101,7 +103,7 @@ captured:  # 12 fictional items: run /triage on these (days are relative to the 
     days_ago: 6
     due_in: 2
   - text: Rewrite my CV in the new trendy template
-    days_ago: 8
+    days_ago: 15
   - text: Online course bundle at a discount
     days_ago: 10
     due_in: -1

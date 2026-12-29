@@ -43,7 +43,7 @@ CONNECTORS_END = "<!-- personal-os:connectors:end -->"
 RUNTIME_ITEMS = [
     ".claude/skills", "tools", "profiles", "tracks", "lane_types", "templates",
     "connectors", "people_types", "schemas", "setup.py", "TEMPLATE_VERSION",
-    ".gitignore", ".gitattributes", "START_HERE.md", "docs",
+    ".gitignore", ".gitattributes", "START_HERE.md", "docs", "ui",
 ]
 
 DEFAULT_ANSWERS: dict = {
@@ -653,6 +653,8 @@ def generate(a: dict, target: Path, *, dry_run: bool = False, today: dt.date | N
     for line in seed.get("inbox") or []:
         d = today - dt.timedelta(days=int(line["days_ago"]))
         text = line["what"]
+        if line.get("due_in") is not None:
+            text += f" [due {(today + dt.timedelta(days=int(line['due_in']))).isoformat()}]"
         if line.get("done_days_ago") is not None:
             text += f" [done {(today - dt.timedelta(days=int(line['done_days_ago']))).isoformat()}]"
         seed_inbox.setdefault(line["lane"], []).append(

@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""Local bridge between an optional web UI and this workspace (standard library only).
+"""The personal-os web UI, served from this computer (standard library only).
 
-    python tools/ui_server.py                      # http://127.0.0.1:8765
+    python tools/ui_server.py                      # open http://127.0.0.1:8765
     python tools/ui_server.py --port 9000
-    python tools/ui_server.py --dev-origin http://localhost:5173   # allow a Vite dev server
+    python tools/ui_server.py --phone my-pc.tail1234.ts.net   # also from your phone, see docs/web-ui.md
+    python tools/ui_server.py --forget-phones      # unpair every phone, then exit
 
 What it does, and nothing else:
-- Serves a JSON API under /api (see docs in the UI Build Guide, chapter 8) on 127.0.0.1 only.
+- Serves the page in ui/ and a JSON API under /api (listed in docs/web-ui.md), on 127.0.0.1 only.
 - Every read and every change calls the same Python functions as the command-line tools
   (capture.py, triage.py, radar.py, inbox_status.py ...), so the rules (commitment cap,
-  validation, logging) live in one place. It never writes Markdown on its own.
-- Changes (POST) need the header X-Personal-OS-Token. The token is printed at start and
-  injected into the page it serves; it changes every run.
-- Serves the built UI from ui/dist/ if present, otherwise a small placeholder page.
+  validation, logging) live in one place. It never writes notes on its own.
+- Changes (POST) need the header X-Personal-OS-Token. The token is injected into the page
+  it serves and changes every run.
 - Refuses requests whose Host is not this machine (protects against DNS rebinding) and
   POSTs from origins it does not know.
+- Phone access is off unless you pass --phone. Even then the server listens on this computer
+  only: a private proxy (Tailscale) forwards to it, and a phone must be paired first (_phone.py).
 
-It never sends, posts or deletes anything, makes no outbound network calls, and stores
-nothing outside the workspace files the tools already manage. Stop it with Ctrl+C.
-Nobody needs this to use personal-os: it exists only for the optional UI.
+It never sends, posts or deletes anything, makes no outbound network calls, and stores nothing
+outside this folder. Stop it with Ctrl+C. Nobody needs this to use personal-os.
 """
 from __future__ import annotations
 
@@ -26,11 +27,11 @@ import argparse
 import datetime as dt
 import hmac
 import json
-import mimetypes
 import secrets
 import sys
 import threading
 from http import HTTPStatus
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -38,6 +39,7 @@ from urllib.parse import parse_qs, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common  # noqa: E402
 import _fomo  # noqa: E402
+import _phone  # noqa: E402
 import capture as capture_mod  # noqa: E402
 import check_connectors  # noqa: E402
 import inbox_status  # noqa: E402
@@ -50,15 +52,16 @@ DEFAULT_PORT = 8765
 MAX_BODY = 64 * 1024
 TOKEN_HEADER = "X-Personal-OS-Token"
 LET_GO_KINDS = ("parked", "dropped", "missed")
-CSP = ("default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-       "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
-PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>personal-os</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1d2433}
-code{background:#f5f7fa;padding:0 .3em;border-radius:3px}</style></head><body>
+CSP = ("default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; "
+       "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+# Fixed on purpose: Windows can map .js to text/plain in its registry, which browsers then refuse to run.
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+         ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8"}
+PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>personal-os</title></head><body>
 <h1>personal-os local server is running</h1>
-<p>The web UI is not built yet. The JSON API is available at <code>/api</code>, for example
-<a href="/api/triage/status"><code>/api/triage/status</code></a>.</p>
-<p>When a UI exists, build it into <code>ui/dist/</code> and reload this page.</p></body></html>"""
+<p>The ui/ folder is missing from this workspace. Get it back with <code>/update-template</code>.
+The JSON API still works, for example <a href="/api/triage/status">/api/triage/status</a>.</p></body></html>"""
 
 
 class ApiError(Exception):
@@ -96,6 +99,40 @@ def state_item_json(kind: str, it: _fomo.Item) -> dict:
     return out
 
 
+def lane_title(path: Path, lane: str) -> str:
+    """The lane's name in the note language, from its inbox heading ("# Inbox: Study Plan & Exams")."""
+    for raw in _common.read_text(path).splitlines():
+        if raw.startswith("# "):
+            return raw.partition(":")[2].strip() or lane
+    return lane
+
+
+def board(root: Path, today: dt.date, stale_days: int) -> dict:
+    """Everything the main screens show, in one read."""
+    s = _fomo.settings(root)
+
+    def lines(path: Path, items: list[_fomo.Item]) -> list[dict]:
+        return [{**inbox_line_json(i, today, stale_days), "key": triage.line_key(path, i)} for i in items]
+
+    lanes = []
+    for path in _fomo.lane_inbox_files(root):
+        lanes.append({"id": path.parent.name, "title": lane_title(path, path.parent.name), "person": False,
+                      "items": lines(path, _fomo.read_items(path))})
+    for path in _fomo.person_inbox_files(root):  # people appear once there is something open with them
+        items = [i for i in _fomo.read_items(path) if not i.done or i.markers["done"] == today.isoformat()]
+        if items:
+            lanes.append({"id": f"person:{path.parent.name}", "title": lane_title(path, path.parent.name),
+                          "person": True, "items": lines(path, items)})
+    undecided = [{**item_json(i), "age_days": (today - i.date).days, "ask_again": triage.ask_again(i, today)}
+                 for i in triage.list_items(root, today)]
+    cfg = _common.load_config(root)
+    return {"today": today.isoformat(), "week_start": s["week_start"], "language": cfg.get("note_language") or "en",
+            "main_goal": s["main_goal"], "status": triage.status(root, today), "lanes": lanes,
+            "review_day": cfg.get("review_day") or None, "cap": s["cap"],
+            "revisit": [state_item_json("parked", i) for i in _fomo.read_items(root / _fomo.STATE_FILES["parked"])],
+            "undecided": undecided, "batch": [i.id for i in triage.next_batch(root, today, skip_expired=True)]}
+
+
 def preview(root: Path, text: str, deadline: str | None, today: dt.date) -> dict:
     week_start = _fomo.settings(root)["week_start"]
     clean, due, link = _fomo.split_dictated(text or "", today, week_start)
@@ -114,7 +151,10 @@ def preview(root: Path, text: str, deadline: str | None, today: dt.date) -> dict
 
 # ----------------------------------------------------------------- the app (no HTTP details here)
 class App:
-    def __init__(self, root: Path, token: str, today: str | None = None, dev_origins: list[str] | None = None):
+    def __init__(self, root: Path, token: str, today: str | None = None, dev_origins: list[str] | None = None,
+                 phone_host: str | None = None):
+        self.phone_host = phone_host
+        self.pairing = _phone.Pairing(root)
         self.root = root
         self.token = token
         self.fixed_today = today
@@ -134,6 +174,10 @@ class App:
     def get(self, path: str, query: dict) -> object:
         today = self.today()
         q = lambda k, d=None: (query.get(k) or [d])[0]  # noqa: E731
+        if path == "/api/board":
+            return board(self.root, today, self.stale_days())
+        if path == "/api/flow":
+            return triage.flow(self.root, today, _int(q("weeks", "6"), "weeks", 1, 52))
         if path == "/api/config":
             return _common.load_config(self.root)
         if path == "/api/status":
@@ -144,7 +188,7 @@ class App:
             items = triage.list_items(self.root, today)
             batch = q("batch")
             if batch is not None:
-                items = items[: _int(batch, "batch", 1, 99)]
+                items = triage.next_batch(self.root, today, _int(batch, "batch", 1, 99))
             return [item_json(i) for i in items]
         if path == "/api/fit":
             return triage.fit(self.root)
@@ -209,9 +253,37 @@ class App:
                     if msg.startswith("no open item") or "is not a lane" in msg:
                         raise ApiError(404, "not_found", msg) from None
                     raise ApiError(400, "invalid", msg) from None
+            if path == "/api/done":
+                try:
+                    it, key = triage.mark_done(self.root, today, _str(body, "key"), undo=body.get("undo") is True)
+                except _fomo.FomoError as exc:
+                    raise ApiError(404, "not_found", str(exc)) from None
+                return 200, {"key": key, "text": it.text, "done": it.markers.get("done") or None}
             if path == "/api/radar/sweep":
                 return 200, {"moved": radar_mod.sweep(self.root, today)}
         raise ApiError(404, "not_found", f"no endpoint {path}")
+
+
+    # -- phones (only this computer may call this)
+    def phone(self, action: str | None = None) -> dict:
+        today = self.today()
+        with self.lock:
+            out: dict = {"on": bool(self.phone_host), "url": f"https://{self.phone_host}" if self.phone_host else None}
+            if action == "code":
+                if not self.phone_host:
+                    raise ApiError(400, "invalid", "phone access is off; start the server with --phone")
+                out["code"] = self.pairing.new_code()
+            elif action == "forget":
+                self.pairing.forget_all(today)
+            out["paired"] = len(self.pairing.phones(today))
+            return out
+
+    def pair(self, code: str) -> str:
+        with self.lock:
+            key = self.pairing.redeem(code, self.today())
+        if not key:
+            raise ApiError(403, "bad_code", "that code is wrong or has expired; get a new one on your computer")
+        return key
 
 
 def _int(value, name: str, lo: int, hi: int) -> int:
@@ -233,7 +305,7 @@ def _str(body: dict, key: str) -> str:
 
 # ----------------------------------------------------------------- HTTP
 def make_handler(app: App, port_ref: dict):
-    ui_dir = app.root / "ui" / "dist"
+    ui_dir = app.root / "ui"
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "personal-os"
@@ -249,15 +321,43 @@ def make_handler(app: App, port_ref: dict):
             return {f"127.0.0.1:{port}", f"localhost:{port}"}
 
         def own_origins(self) -> set[str]:
+            if self.from_proxy():
+                return {f"https://{app.phone_host}"}
             return {f"http://{h}" for h in self.allowed_hosts()} | app.dev_origins
 
-        def send_json(self, status: int, data: object) -> None:
+        def from_proxy(self) -> bool:
+            """Forwarded by a proxy, whatever Host it claims: a tailnet device can send any Host it likes,
+            but Tailscale always adds its own X-Forwarded-Host."""
+            return any(h.lower().startswith(("x-forwarded-", "tailscale-")) or h.lower() == "forwarded"
+                       for h in self.headers.keys())
+
+        def paired(self) -> bool:
+            try:
+                morsel = SimpleCookie(self.headers.get("Cookie", "")).get(_phone.COOKIE)
+            except CookieError:
+                return False
+            return bool(morsel) and app.pairing.knows(morsel.value, app.today())
+
+        def trusted(self) -> bool:
+            return not self.from_proxy() or self.paired()
+
+        def guard_paired(self) -> None:
+            if not self.trusted():
+                raise ApiError(401, "not_paired", "pair this phone first")
+
+        def guard_local(self) -> None:
+            if self.from_proxy():
+                raise ApiError(403, "local_only", "do this on your computer")
+
+        def send_json(self, status: int, data: object, cookie: str | None = None) -> None:
             body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
             self.cors_headers()
             self.end_headers()
             self.wfile.write(body)
@@ -277,7 +377,12 @@ def make_handler(app: App, port_ref: dict):
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 
         def guard_host(self) -> bool:
-            if self.headers.get("Host", "") not in self.allowed_hosts():
+            if self.from_proxy():
+                funnel = self.headers.get("Tailscale-Funnel-Request") is not None  # the open internet
+                if not app.phone_host or funnel or self.headers.get("Host", "").lower() != app.phone_host:
+                    self.send_error_json(ApiError(403, "bad_host", "phone access is off for this address"))
+                    return False
+            elif self.headers.get("Host", "") not in self.allowed_hosts():
                 self.send_error_json(ApiError(403, "bad_host", "requests must use http://127.0.0.1 or localhost"))
                 return False
             return True
@@ -298,6 +403,10 @@ def make_handler(app: App, port_ref: dict):
             url = urlsplit(self.path)
             if url.path.startswith("/api/"):
                 try:
+                    self.guard_paired()
+                    if url.path.rstrip("/") == "/api/phone":
+                        self.guard_local()
+                        return self.send_json(200, app.phone())
                     self.send_json(200, app.get(url.path.rstrip("/"), parse_qs(url.query)))
                 except ApiError as err:
                     self.send_error_json(err)
@@ -314,11 +423,16 @@ def make_handler(app: App, port_ref: dict):
                 origin = self.headers.get("Origin")
                 if origin and origin not in self.own_origins():
                     raise ApiError(403, "bad_origin", "this origin may not change data")
+                pairing = url.path == "/api/pair"
+                if pairing and (not self.from_proxy() or not origin):
+                    raise ApiError(403, "bad_origin", "open this page on the phone you want to pair")
+                if not pairing:
+                    self.guard_paired()
                 given = self.headers.get(TOKEN_HEADER, "")
-                if not given or not hmac.compare_digest(given, app.token):
+                if not pairing and not hmac.compare_digest(given.encode("utf-8"), app.token.encode("utf-8")):
                     raise ApiError(401, "bad_token", "missing or wrong token; reload the page from the server")
                 length = int(self.headers.get("Content-Length") or 0)
-                if length > MAX_BODY:
+                if not 0 <= length <= MAX_BODY:
                     raise ApiError(413, "invalid", "request body too large")
                 raw = self.rfile.read(length) if length else b"{}"
                 try:
@@ -327,6 +441,14 @@ def make_handler(app: App, port_ref: dict):
                     raise ApiError(400, "invalid", "body must be JSON") from None
                 if not isinstance(body, dict):
                     raise ApiError(400, "invalid", "body must be a JSON object")
+                if pairing:
+                    key = app.pair(_str(body, "code"))
+                    return self.send_json(200, {"paired": True}, cookie=(
+                        f"{_phone.COOKIE}={key}; Path=/; Max-Age={_phone.KEEP_DAYS * 86400}; "
+                        "HttpOnly; Secure; SameSite=Lax"))
+                if url.path in ("/api/phone/code", "/api/phone/forget"):
+                    self.guard_local()
+                    return self.send_json(200, app.phone(url.path.rsplit("/", 1)[1]))
                 status, data = app.post(url.path.rstrip("/"), body)
                 self.send_json(status, data)
             except ApiError as err:
@@ -346,13 +468,12 @@ def make_handler(app: App, port_ref: dict):
             if not target.is_file():
                 target = ui_dir / "index.html"  # single-page app: unknown paths load the app
                 if not target.is_file():
-                    return self.send_error_json(ApiError(404, "not_found", "ui/dist/index.html is missing"))
+                    return self.send_error_json(ApiError(404, "not_found", "ui/index.html is missing"))
             data = target.read_bytes()
-            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-            if target.name == "index.html":
+            ctype = TYPES.get(target.suffix.lower(), "application/octet-stream")
+            if target.name == "index.html" and self.trusted():  # an unpaired phone gets the page, not the token
                 meta = f'<meta name="personal-os-token" content="{app.token}">'.encode("utf-8")
                 data = data.replace(b"<head>", b"<head>" + meta, 1)
-                ctype = "text/html; charset=utf-8"
             self.send_page(data, ctype)
 
         def send_page(self, data: bytes, ctype: str) -> None:
@@ -370,10 +491,10 @@ def make_handler(app: App, port_ref: dict):
 
 
 def make_server(root: Path, port: int = DEFAULT_PORT, token: str | None = None, today: str | None = None,
-                dev_origins: list[str] | None = None) -> tuple[ThreadingHTTPServer, App]:
+                dev_origins: list[str] | None = None, phone_host: str | None = None) -> tuple[ThreadingHTTPServer, App]:
     if not (root / _common.CONFIG_NAME).exists():
         raise SystemExit(f"no personal-os.yaml in {root}: run setup.py first")
-    app = App(root, token or secrets.token_urlsafe(24), today, dev_origins)
+    app = App(root, token or secrets.token_urlsafe(24), today, dev_origins, phone_host)
     port_ref = {"port": port}
     httpd = ThreadingHTTPServer((HOST, port), make_handler(app, port_ref))
     port_ref["port"] = httpd.server_address[1]  # real port when 0 was asked
@@ -386,21 +507,38 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--dev-origin", action="append", default=[],
                     help="allow a UI dev server, e.g. http://localhost:5173 (repeatable)")
+    ap.add_argument("--phone", metavar="NAME", help="allow paired phones through Tailscale: this computer's private "
+                                                    "name, e.g. my-pc.tail1234.ts.net")
+    ap.add_argument("--forget-phones", action="store_true", help="unpair every phone, then exit")
     args = ap.parse_args(argv)
     _common.safe_stdout()
+    if args.forget_phones:
+        n = _phone.Pairing(args.root.resolve()).forget_all(_common.today(None))
+        print(f"Unpaired {n} phone(s).")
+        return 0
+    try:
+        phone_host = _phone.clean_host(args.phone) if args.phone else None
+    except ValueError as exc:
+        print(f"ui-server error: --phone: {exc}", file=sys.stderr)
+        return 2
     for o in args.dev_origin:
         if not (o.startswith("http://localhost:") or o.startswith("http://127.0.0.1:")):
             print("ui-server error: --dev-origin must be http://localhost:<port> or http://127.0.0.1:<port>",
                   file=sys.stderr)
             return 2
     try:
-        httpd, app = make_server(args.root.resolve(), args.port, dev_origins=args.dev_origin)
+        httpd, app = make_server(args.root.resolve(), args.port, dev_origins=args.dev_origin,
+                                 phone_host=phone_host)
     except OSError as exc:
         print(f"ui-server error: cannot listen on {HOST}:{args.port} ({exc.strerror}). Try --port 0.", file=sys.stderr)
         return 2
     port = httpd.server_address[1]
-    print(f"personal-os local server: http://{HOST}:{port}  (only this computer can reach it)")
-    print(f"token for changes (header {TOKEN_HEADER}): {app.token}")
+    print(f"personal-os is open at http://{HOST}:{port}  (only this computer can reach it)")
+    if args.dev_origin:
+        print(f"token for changes (header {TOKEN_HEADER}): {app.token}")
+    if phone_host:
+        print(f"On your phone, open https://{phone_host}")
+        print(f"Pairing code (works once, for 10 minutes): {app.pairing.new_code()}")
     print("Press Ctrl+C to stop.", flush=True)
     try:
         httpd.serve_forever()

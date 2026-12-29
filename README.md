@@ -1,6 +1,11 @@
 <div align="center">
 
-# 🧭 personal-os
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+  <img src=".github/assets/logo-light.svg" alt="personal-os" width="340">
+</picture>
+</h1>
 
 ### A lane-based operating system for CS students and graduates, run with Claude Code.
 
@@ -11,7 +16,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![Linux · macOS · Windows](https://img.shields.io/badge/OS-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-555)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-![Tests](https://img.shields.io/badge/tests-456%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-476%20passing-2ea44f)
 
 [Try the demo](#-try-it-in-2-minutes) ·
 [How it works](#-how-it-works) ·
@@ -20,7 +25,10 @@
 [Connectors](#-connectors-optional) ·
 [People](#-people-optional) ·
 [Safety](#-safety-and-privacy) ·
+[Web page](#-the-web-page) ·
 [FAQ](#-faq)
+
+<img src=".github/assets/week.png" alt="The personal-os week: tasks as coloured bars from the day they were taken on to their deadline, with a to-do list and the next items to decide below." width="900">
 
 </div>
 
@@ -285,7 +293,7 @@ python tools/people.py overdue
 |---|---|
 | `setup.py` | Generate or upgrade the workspace |
 | `tools/capture.py` | Capture one item |
-| `tools/triage.py` | Apply verdicts, status, week counts |
+| `tools/triage.py` | Apply verdicts, tick off items, status, week counts, how the pile moves |
 | `tools/radar.py` | Deadlines, overdue, revisits |
 | `tools/inbox_status.py` | Open lines, oldest, stale, `--archive` |
 | `tools/weekly_stats.py` | Weekly trend |
@@ -294,7 +302,7 @@ python tools/people.py overdue
 | `tools/ics_export.py` | Calendar blocks → `.ics` |
 | `tools/validate_data.py` | Validate every YAML file |
 | `tools/people.py` | People: add, log, context, overdue, promote |
-| `tools/ui_server.py` | Optional local API for a web UI |
+| `tools/ui_server.py` | The web page, on this computer and optionally your phone |
 | `tools/update.py` | Update to a newer template |
 
 </td></tr>
@@ -325,14 +333,33 @@ Every generated file opens with a three-line brief: **What it is · What I need 
 
 ---
 
-## 🖥️ Optional: local server for a web UI
+## 🖥️ The web page
 
-`python tools/ui_server.py` starts a small JSON API on `http://127.0.0.1:8765`. It is for an optional web UI and nothing else needs it:
+```bash
+python tools/ui_server.py      # then open http://127.0.0.1:8765
+```
 
-- **This computer only.** It listens on 127.0.0.1 and refuses requests with a foreign `Host` (protects against DNS rebinding).
-- **Changes need a token**, printed at start and new every run. POSTs from unknown origins are refused.
-- **Same rules as the command line.** Every read and change calls the same Python functions as the tools, so the commitment cap, validation and logging apply unchanged. It never writes Markdown on its own.
-- **No outbound network calls.** It serves the built UI from `ui/dist/` when one exists.
+Your week, your lanes and the pile, on one page. It is plain HTML, CSS and JavaScript, with nothing to install and no build step. It works in English and Arabic (right to left), with a keyboard, and at phone size.
+
+- **Decide 5 at a time.** One item, four choices, then it says that is enough for now.
+- **Nothing waits forever.** After 14 days with no deadline, an item asks "Still want this?", with Drop already chosen. You still confirm.
+- **See the pile move.** Review compares what arrived with what you decided.
+
+<div align="center">
+<img src=".github/assets/decide.png" alt="Deciding on one item: Do, Schedule, Park or Drop, then a lane." width="900">
+<br><br>
+<img src=".github/assets/phone.png" alt="On a phone: today's list, capture with the date it understood, and the four choices." width="760">
+</div>
+
+**On your phone:** your notes stay on your computer, and a paired phone reaches them through a private [Tailscale](https://tailscale.com) connection. It is off until you turn it on. See [docs/web-ui.md](docs/web-ui.md).
+
+**Safe by design**
+
+- **This computer only.** The server listens on 127.0.0.1 and refuses requests with a foreign `Host` (protects against DNS rebinding).
+- **Changes need a token** that is new every run, and POSTs from unknown origins are refused.
+- **An unpaired phone gets no notes,** even inside your private network. Pairing codes work once, for 10 minutes.
+- **Same rules as the command line.** Every change calls the same Python functions as the tools, so the cap, validation and logging apply unchanged.
+- **No outbound network calls.** Fonts and icons ship with the page.
 
 ---
 
@@ -363,7 +390,7 @@ Lite runs few agents and **Sonnet only**. Opus is opt-in (`opus_enabled: true`) 
 - [x] People layer: per-person inboxes, `/prep`, `/followup`, `/promote`, overdue touchpoints
 - [x] License: MIT
 - [x] Docs and polish: [START_HERE.md](START_HERE.md), [CONTRIBUTING.md](CONTRIBUTING.md), update tool, [capture shortcuts](docs/capture-shortcuts.md), complete Arabic notes
-- [ ] Optional: a web UI for the local server
+- [x] The web page: week, decide, lanes, let go and review, with optional phone access
 
 ---
 
@@ -428,6 +455,8 @@ Yes. CI runs the full test suite on Linux, macOS and Windows, with Python 3.10 a
 
 **Built for anyone who has ever had 40 tabs open and a deadline tomorrow.**
 
-<sub>Standard library only · No network calls in setup or tools · Everything in plain Markdown and YAML</sub>
+Designed and built by [Hozaifa Moustafa](https://github.com/HozaifaMoustafa)
+
+<sub>Standard library only · No outbound network calls · Everything in plain Markdown and YAML</sub>
 
 </div>

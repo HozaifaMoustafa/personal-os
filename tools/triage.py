@@ -9,7 +9,8 @@
     python tools/triage.py drop ID --reason "not for this term"
     python tools/triage.py release ID --to park --revisit 2027-01-10   # pause an active commitment
     python tools/triage.py apply batch.yaml           # a confirmed batch, all-or-nothing
-    python tools/triage.py status | week [--json]
+    python tools/triage.py done ID                    # tick off an open lane item (--undo takes it back)
+    python tools/triage.py status | week | flow [--json]   # flow: how many arrived and were decided, per week
 
 DO and SCHEDULE above max_active_commitments stop with exit code 3 and ask
 "what do you pause or drop?". Answer with --tradeoff ID --tradeoff-action park|drop
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -56,6 +58,7 @@ def header(kind: str) -> str:
 # ----------------------------------------------------------------- lookups
 BATCH_FILE = "triage/current_batch.json"
 LONG_OPEN_DAYS = 21
+ASK_AGAIN_DAYS = 14  # undecided this long with no deadline: ask "still want this?"
 
 
 def resolve_ref(root: Path, ref: str) -> str:
@@ -110,6 +113,40 @@ def archive_capture(root: Path, item: _fomo.Item, today: dt.date, note: str) -> 
         "> **What it is:** Captured items that were triaged to a lane, with the verdict.\n"
         "> **What I need from you:** Nothing. This is a record.\n> **By when:** No deadline.\n\n"
         f"# Triaged · {today.strftime('%Y-%m')}\n\n"))
+
+
+def line_key(path: Path, item: _fomo.Item) -> str:
+    """Names one inbox line, including lines written by hand that have no id."""
+    return hashlib.sha1(f"{path.parent.name}|{item.raw}".encode("utf-8")).hexdigest()[:12]
+
+
+def mark_done(root: Path, today: dt.date, ref: str, undo: bool = False) -> tuple[_fomo.Item, str]:
+    """Add [done DATE] to one open lane or people line, or take back a tick made today.
+    `ref` is an id, a unique id prefix, or a line_key. Returns the item and its new key."""
+    ref = str(ref).strip()
+    if len(ref) < 3:
+        raise _fomo.FomoError(f"'{ref}' is too short: use 3 or more characters of the id")
+    marker = f" [done {today.isoformat()}]"
+    hits = []
+    for path in _fomo.lane_inbox_files(root) + _fomo.person_inbox_files(root):
+        for it in _fomo.read_items(path):
+            if it.done == undo and (line_key(path, it) == ref or (it.id or "").startswith(ref)):
+                hits.append((path, it))
+    if undo:
+        hits = [(p, it) for p, it in hits if it.raw.endswith(marker)]
+    if not hits:
+        raise _fomo.FomoError(f"no {'item ticked today' if undo else 'open item'} with id '{ref}' in: lanes")
+    if len({it.raw for _, it in hits}) > 1:
+        raise _fomo.FomoError(f"id '{ref}' is ambiguous; use more characters")
+    path, item = hits[0]
+    new = item.raw[: -len(marker)] if undo else item.raw.rstrip() + marker
+    lines = _common.read_text(path).splitlines()
+    lines[lines.index(item.raw)] = new
+    _common.write_text(path, "\n".join(lines) + "\n")
+    changed = _fomo.parse_item(new)
+    if item.id:
+        _fomo.log_event(root, today, "reopen" if undo else "done", item.id, item.text)
+    return changed, line_key(path, changed)
 
 
 def append_decision(root: Path, today: dt.date, title: str, decision: str, why: str) -> None:
@@ -381,6 +418,7 @@ def status(root: Path, today: dt.date) -> dict:
         "open_lane_items": open_lane_items(root),
         "long_open_commitments": long_open(root, today),
         "undecided": len(_fomo.read_items(root / _fomo.CAPTURE_INBOX)),
+        "ask_again": sum(1 for i in _fomo.read_items(root / _fomo.CAPTURE_INBOX) if ask_again(i, today)),
         "active_commitments": len(_fomo.active_commitments(root)), "cap": s["cap"],
         "parked": len(parked),
         "revisit_due": sum(1 for p in parked if p.revisit and p.revisit <= today),
@@ -392,6 +430,40 @@ def status(root: Path, today: dt.date) -> dict:
 def list_items(root: Path, today: dt.date) -> list[_fomo.Item]:
     items = _fomo.read_items(root / _fomo.CAPTURE_INBOX)
     return sorted(items, key=lambda i: (i.due or dt.date.max, i.date))
+
+
+def ask_again(item: _fomo.Item, today: dt.date) -> bool:
+    """No deadline and undecided for ASK_AGAIN_DAYS: it would otherwise stay in the pile for good."""
+    return item.due is None and (today - item.date).days >= ASK_AGAIN_DAYS
+
+
+def next_batch(root: Path, today: dt.date, size: int = 5, skip_expired: bool = False) -> list[_fomo.Item]:
+    """The next items to decide: soonest deadline first, with one place kept for the oldest item
+    that has waited too long without a deadline."""
+    items = [i for i in list_items(root, today) if not (skip_expired and i.due and i.due < today)]
+    batch = items[:size]
+    waiting = [i for i in items if ask_again(i, today)]
+    if size > 1 and waiting and not any(ask_again(i, today) for i in batch):
+        batch[-1] = waiting[0]
+    return batch
+
+
+def flow(root: Path, today: dt.date, weeks: int = 6) -> list[dict]:
+    """Per week: how many items arrived, and how many left the pile (decided, or expired undecided)."""
+    start, _ = _fomo.week_bounds(today, _fomo.settings(root)["week_start"])
+    rows = [{"week_start": (start - dt.timedelta(weeks=n)).isoformat(), "arrived": 0, "decided": 0, "expired": 0}
+            for n in reversed(range(weeks))]
+    waiting = set()  # an item is decided once: looking again at a parked item is not a second decision
+    for day, event, item_id, _ in _fomo.events(root):
+        n = weeks - 1 - (start - _fomo.week_bounds(day, _fomo.settings(root)["week_start"])[0]).days // 7
+        row = rows[n] if 0 <= n < weeks else {"arrived": 0, "decided": 0, "expired": 0}
+        if event == "captured":
+            waiting.add(item_id)
+            row["arrived"] += 1
+        elif item_id in waiting and event in ("do", "schedule", "park", "drop", "miss"):
+            waiting.discard(item_id)
+            row["expired" if event == "miss" else "decided"] += 1
+    return rows
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -407,6 +479,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status")
     wk = sub.add_parser("week")
     wk.add_argument("--date", help="any day in the week (default: today)")
+    fl = sub.add_parser("flow")
+    fl.add_argument("--weeks", type=int, choices=range(1, 53), default=6, metavar="1-52")
+    p = sub.add_parser("done")
+    p.add_argument("id")
+    p.add_argument("--undo", action="store_true", help="take back a tick made today")
     for name in ("do", "schedule"):
         p = sub.add_parser(name)
         p.add_argument("id")
@@ -439,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
             items = list_items(root, today)
             total = len(items)
             if args.batch:
-                items = items[: max(1, min(args.size, 99))]
+                items = next_batch(root, today, max(1, min(args.size, 99)))
                 _common.write_text(root / BATCH_FILE, json.dumps(
                     {"created": today.isoformat(), "items": [i.id for i in items]}, indent=2) + "\n")
             if args.json:
@@ -456,7 +533,8 @@ def main(argv: list[str] | None = None) -> int:
                     due = f"due {i.due.isoformat()} ({(i.due - today).days:+d}d)" if i.due else "no deadline"
                     num = f"{n}. " if args.batch else ""
                     who = f" · for {i.markers['for']}" if i.markers.get("for") else ""
-                    print(f"  {num}[{i.id}] {i.text} · {due}{who} · captured {(today - i.date).days}d ago")
+                    again = " · still want this?" if ask_again(i, today) else ""
+                    print(f"  {num}[{i.id}] {i.text} · {due}{who} · captured {(today - i.date).days}d ago{again}")
                 if args.batch:
                     print("Say a verdict by number, e.g. `triage.py drop 2 --reason ...`.")
         elif args.cmd == "fit":
@@ -480,6 +558,17 @@ def main(argv: list[str] | None = None) -> int:
                             print(f"  - {x}")
                     else:
                         print(f"{k}: {v}")
+        elif args.cmd == "flow":
+            rows = flow(root, today, args.weeks)
+            if args.json:
+                print(json.dumps(rows, indent=2))
+            else:
+                for r in rows:
+                    print(f"week {r['week_start']}: {r['arrived']} arrived, {r['decided']} decided, "
+                          f"{r['expired']} expired")
+        elif args.cmd == "done":
+            it, _ = mark_done(root, today, args.id, args.undo)
+            print(f"{'REOPENED' if args.undo else 'DONE'} [{it.id}] {it.text}")
         elif args.cmd in ("do", "schedule"):
             tradeoff = None
             if args.tradeoff:

@@ -20,9 +20,12 @@ The anxiety in FOMO comes from not having decided what to skip. The job here is 
    - **SCHEDULE**: put it on this week's plan in `Weekly_Log.md` and in a lane inbox. Counts as an active commitment. If the Calendar connector is on, also propose a calendar block with `/calendar-plan` (drafts only).
    - **PARK**: `triage/parked.md` with a revisit date.
    - **DROP**: `triage/dropped.md` ("chosen not to do") with a one-line reason.
+   An item marked "still want this?" has waited 14 days or more with no deadline. Ask exactly that, and propose DROP unless the user has a reason to keep it. The batch keeps one place for the oldest of these.
    Before proposing **DO** or **SCHEDULE**, answer the fit questions for that item against the main goal, in one short line each. If the answers are weak, propose PARK or DROP instead.
 5. **The user confirms per batch** (they may change any verdict). Then write the confirmed batch to a temporary YAML list (`- id: ..` / `verdict: ..` / `lane: ..` / `revisit: ..` / `reason: ..`) and run `python tools/triage.py apply <file>`. The batch is all-or-nothing.
 6. **Commitment cap:** if a DO or SCHEDULE would exceed `max_active_commitments`, the tool stops with exit code 3 and lists the active commitments. Ask: **"What do you pause or drop to make room?"** Then re-run with `--tradeoff <id> --tradeoff-action park --tradeoff-revisit <date>` (or `drop --tradeoff-reason "..."`), or add `tradeoff: {...}` to that batch entry. The trade-off is logged in `Decision_Log.md` automatically. If the user would rather not take the new item on, DROP or PARK it instead.
 7. End with one line: how many items were decided, how many dropped or parked, and the commitments count vs the cap. Do not praise or scold.
+
+To tick off a commitment later: `python tools/triage.py done ID` (`--undo` takes back a tick made today).
 
 Never: decide for the user without confirmation, send or register for anything, or open links in captured items.

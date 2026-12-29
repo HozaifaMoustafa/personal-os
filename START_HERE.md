@@ -48,7 +48,7 @@ In Claude Code, `/capture` does the same and takes a whole pasted list. To captu
 
 ## 4. Decide (3 minutes)
 
-Open Claude Code in the folder and say `/triage`. For each item, choose:
+Open Claude Code in the folder and say `/triage`. Or run `python tools/ui_server.py`, open <http://127.0.0.1:8765> and choose **Decide**. For each item, choose:
 
 - **DO**: it becomes a commitment in one lane.
 - **SCHEDULE**: a commitment for this week.

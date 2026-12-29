@@ -512,3 +512,32 @@ def test_open_lane_items_and_long_open_commitments(ws):
     assert w["open_lane_items"] == 3 and len(w["long_open_commitments"]) == 1
     weekly = (ROOT / ".claude" / "skills" / "weekly" / "SKILL.md").read_text(encoding="utf-8")
     assert "open lane items" in weekly and "still open since" in weekly
+
+
+# ----------------------------------------------------------------- the pile: ask again, done, flow
+def test_old_items_without_a_deadline_come_back(ws, capsys):
+    old = cap(ws, "someday idea", today=D - dt.timedelta(days=14))
+    newer = cap(ws, "newer idea", today=D - dt.timedelta(days=13))
+    for k in range(5):
+        cap(ws, f"dated {k}", deadline=f"2026-12-1{k + 1}")
+    assert triage.ask_again(old, D) and not triage.ask_again(newer, D)
+    assert triage.status(ws, D)["ask_again"] == 1
+    batch = triage.next_batch(ws, D)
+    assert len(batch) == 5 and batch[-1].id == old.id
+    assert triage.main(["--root", str(ws), "--today", TODAY, "list", "--batch"]) == 0
+    assert "still want this?" in capsys.readouterr().out
+    skill = (ROOT / ".claude" / "skills" / "triage" / "SKILL.md").read_text(encoding="utf-8")
+    assert "still want this?" in skill and "triage.py done" in skill
+
+
+def test_done_from_the_command_line(ws, capsys):
+    item = cap(ws, "book the room")
+    triage.commit(ws, D, item.id, "study", schedule=False)
+    run = lambda *a: triage.main(["--root", str(ws), "--today", TODAY, *a])  # noqa: E731
+    assert run("done", item.id[:4]) == 0
+    assert triage.status(ws, D)["active_commitments"] == 0 and triage.week_counts(ws, D)["commitments_done"] == 1
+    assert run("done", item.id) == 2
+    assert run("done", item.id, "--undo") == 0
+    assert triage.status(ws, D)["active_commitments"] == 1
+    assert run("flow") == 0
+    assert "1 arrived, 1 decided, 0 expired" in capsys.readouterr().out

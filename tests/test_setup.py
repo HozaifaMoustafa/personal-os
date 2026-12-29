@@ -137,7 +137,8 @@ def test_never_overwrites_user_edits(run_setup):
 def test_generated_files_use_lf_only(run_setup):
     _, ws = run_setup(FULL)
     for rel, data in snapshot(ws).items():
-        assert b"\r\n" not in data, rel
+        if not str(rel).endswith((".png", ".woff2")):  # binary: any byte pair can appear
+            assert b"\r\n" not in data, rel
 
 
 def test_demo_mode(tmp_path, capsys):
