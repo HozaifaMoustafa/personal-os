@@ -11,6 +11,7 @@ import re
 import sys
 import threading
 import uuid
+import zipfile
 from urllib.parse import urlencode, urlsplit
 
 import pytest
@@ -68,12 +69,20 @@ class Browser:
         con.close()
         return r.status, r.headers, text
 
-    def sign_in(self, who, lang="en"):
+    def form(self, path, **fields):
+        page = self.ask("GET", path)[2]
+        token = re.search(r'name="token" value="(\w+)"', page).group(1)
+        return self.ask("POST", path, urlencode({"token": token, **fields}), {"Origin": self.origin})
+
+    def sign_in(self, who, lang="en", demo=True):
         _, h, _ = self.ask("GET", "/login/google")
         _, _, page = self.ask("GET", h["Location"])
         back = re.search(rf'id="{who}" href="([^"]+)"', page).group(1).replace("&amp;", "&")
         result = self.ask("GET", back, headers={"Accept-Language": lang})
-        if result[1]["Location"] == "/":
+        if result[1]["Location"] == "/" and demo:
+            self.cookies["lang"] = lang
+            if self.ask("GET", "/")[1]["Location"] == "/start":
+                assert self.form("/start", demo="yes")[1]["Location"] == "/"
             self.token = re.search(r'token" content="(\w+)"', self.ask("GET", "/")[2]).group(1)
         return result
 
@@ -96,7 +105,10 @@ def signed_in(origin, who, **kw):
 def test_nothing_is_readable_without_signing_in(site):
     b = Browser(site[0])
     assert b.ask("GET", "/")[1]["Location"] == "/signin"
-    assert b.ask("GET", "/account")[1]["Location"] == "/signin"
+    for path in ("/account", "/account/download", "/account/delete", "/start"):
+        assert b.ask("GET", path)[1]["Location"] == "/signin"
+    for path in ("/start", "/account/delete"):
+        assert b.ask("POST", path, "demo=yes&sure=yes", {"Origin": b.origin})[1]["Location"] == "/signin"
     for path in web_app.READS + ("/api/let-go/parked", "/api/config", "/api/phone"):
         assert b.get(path)[0] == 401
     for path in web_app.CHANGES:
@@ -217,6 +229,143 @@ def test_a_failed_change_saves_nothing(site):
     assert app.store.load("google:id-alex") == before
 
 
+# ----------------------------------------------------------------- first use
+OWN = {"name": "Mona", "stage": "study", "track": "cybersecurity", "week": "saturday", "goal": "Pass the networks exam"}
+
+
+def newcomer(origin, who="alex", **own):
+    b = Browser(origin)
+    assert b.sign_in(who, demo=False)[1]["Location"] == "/"
+    if own:
+        assert b.form("/start", **own)[1]["Location"] == "/"
+        b.token = re.search(r'token" content="(\w+)"', b.ask("GET", "/")[2]).group(1)
+    return b
+
+
+def test_a_new_person_is_asked_first_and_gets_what_they_answered(site):
+    origin, app = site
+    b = newcomer(origin)
+    assert app.store.load("google:id-alex") is None  # nothing is made before they choose
+    for path in ("/", "/account", "/account/download", "/account/delete"):
+        assert b.ask("GET", path)[1]["Location"] == "/start"
+    assert b.get("/api/board")[0] == 401
+    assert b.form("/start", **OWN)[1]["Location"] == "/"
+    config = web_space._yaml.loads(app.store.load("google:id-alex")[1]["personal-os.yaml"])
+    assert (config["name"], config["profile"], config["tracks"], config["week_start"], config["main_goal"]) == (
+        "Mona", "student", ["cybersecurity"], "saturday", "Pass the networks exam") and "demo" not in config
+    board = b.get("/api/board")[1]
+    assert not board["undecided"] and {l["id"] for l in board["lanes"]} == {"courses", "study", "admin"}
+    assert "Start my own" not in b.ask("GET", "/account")[2]
+
+
+@pytest.mark.parametrize("stage,lanes", [("job", {"jobs", "portfolio", "admin"}), ("research", {"jobs", "research", "admin"})])
+def test_each_choice_opens_its_own_lanes_in_arabic_too(site, stage, lanes):
+    b = Browser(site[0])
+    b.sign_in("sara", demo=False)
+    b.cookies["lang"] = "ar"
+    assert b.form("/start", **{**OWN, "name": "منى", "stage": stage, "goal": ""})[0] == 303
+    board = b.get("/api/board")[1]
+    assert {l["id"] for l in board["lanes"]} == lanes and board["language"] == "ar"
+    assert board["main_goal"] == web_app.WORDS["ar"]["goal_" + stage]
+
+
+@pytest.mark.parametrize("wrong", [{"name": "  "}, {"stage": "boss"}, {"track": "../x"}, {"track": ""}, {"week": "someday"}])
+def test_a_missing_or_made_up_answer_is_asked_again_and_saves_nothing(site, wrong):
+    b = newcomer(site[0])
+    status, _, page = b.form("/start", **{**OWN, **wrong})
+    assert status == 400 and 'role="alert"' in page and "Pass the networks exam" in page  # what they typed is kept
+    assert site[1].store.load("google:id-alex") is None
+
+
+@pytest.mark.parametrize("text", ['{{name}} {{{{x}}}}', '<script>alert(1)</script>"', '<!-- personal-os:lanes:start -->',
+                                  'a: "b" #x \\ | `y`', "two\nlines\r\0", "<<!--!---- >-->", "ع" * 500])
+def test_whatever_people_type_stays_plain_text(site, text):
+    b = newcomer(site[0])
+    page = b.form("/start", **{**OWN, "week": "", "name": text, "goal": text})[2]
+    assert "<script>" not in page
+    status, head, _ = b.form("/start", **{**OWN, "name": text, "goal": text})
+    assert (status, head["Location"]) == (303, "/")
+    files = site[1].store.load("google:id-alex")[1]
+    config = web_space._yaml.loads(files["personal-os.yaml"])
+    assert len(config["name"]) <= 40 and len(config["main_goal"]) <= 160 and "\n" not in config["name"] + config["main_goal"]
+    assert files["CLAUDE.md"].count(web_space.setup_mod.LANES_START) == 1
+    assert b.get("/api/board")[0] == 200
+
+
+def test_only_made_up_notes_can_be_replaced_and_only_after_a_yes(site):
+    origin, app = site
+    b = signed_in(origin, "alex")
+    assert "Start my own" in b.ask("GET", "/account")[2]
+    before = app.store.load("google:id-alex")
+    assert b.form("/start", **OWN)[0] == 400 and app.store.load("google:id-alex") == before
+    page = b.ask("GET", "/start")[2]
+    token = re.search(r'name="token" value="(\w+)"', page).group(1)
+    assert b.form("/start", **OWN, replace="yes")[1]["Location"] == "/"
+    assert b.get("/api/board")[1]["undecided"] == []
+    mine = app.store.load("google:id-alex")
+    assert b.ask("GET", "/start")[1]["Location"] == "/"
+    for again in ({**OWN, "replace": "yes"}, {"demo": "yes"}):  # an old page left open somewhere
+        assert b.ask("POST", "/start", urlencode({"token": token, **again}), {"Origin": origin})[1]["Location"] == "/"
+        assert app.store.load("google:id-alex") == mine
+
+
+def test_every_field_has_a_name_in_both_languages():
+    for lang in ("en", "ar"):
+        assert set(web_app.web_pages.tracks(lang)) == set(web_space.setup_mod.available("tracks"))
+    assert set(web_app.WORDS["ar"]["tracks"]) == set(web_space.setup_mod.available("tracks"))
+
+
+# ----------------------------------------------------------------- taking the notes away, and leaving
+def test_the_download_is_the_persons_own_and_works_on_a_computer(site, tmp_path):
+    alex, sara = newcomer(site[0], **OWN), newcomer(site[0], "sara", **{**OWN, "name": "Sara"})
+    alex.post("/api/capture", {"text": "Only Alex may read this"})
+    con = http.client.HTTPConnection("127.0.0.1", urlsplit(site[0]).port)
+    got = {}
+    for b in (alex, sara):
+        con.request("GET", "/account/download", headers={"Host": urlsplit(b.origin).netloc,
+                                                         "Cookie": "; ".join(f"{k}={v}" for k, v in b.cookies.items())})
+        r = con.getresponse()
+        assert r.headers["Content-Type"] == "application/zip" and "attachment" in r.headers["Content-Disposition"]
+        assert r.headers["Cache-Control"] == "no-store"
+        got[b] = zipfile.ZipFile(io.BytesIO(r.read()))
+    con.close()
+    inbox = "personal-os/inboxes/_capture/inbox.md"
+    assert "Only Alex" in got[alex].read(inbox).decode() and "Only Alex" not in got[sara].read(inbox).decode()
+    got[alex].extractall(tmp_path)
+    folder = tmp_path / "personal-os"
+    assert web_space.setup_mod.main(["--target", str(folder)]) == 0  # adds the tools, keeps the notes
+    assert "Only Alex" in (folder / "inboxes/_capture/inbox.md").read_text(encoding="utf-8")
+    assert (folder / "tools" / "triage.py").exists()
+
+
+def test_deleting_the_account_removes_everything_on_every_device_and_nobody_else(site):
+    origin, app = site
+    phone, laptop, sara = newcomer(origin, **OWN), signed_in(origin, "alex"), newcomer(origin, "sara", **OWN)
+    assert phone.form("/account/delete")[0] == 400 and app.store.load("google:id-alex")  # the box was not ticked
+    old = dict(phone.cookies)
+    status, head, _ = phone.form("/account/delete", sure="yes")
+    assert (status, head["Location"]) == (303, "/signin?note=deleted") and "pos_session" not in phone.cookies
+    assert app.store.load("google:id-alex") is None
+    phone.cookies = old
+    for b in (phone, laptop):
+        assert b.get("/api/board")[0] == 401 and b.post("/api/capture", {"text": "late"})[0] == 401
+    assert app.store.load("google:id-alex") is None
+    assert sara.get("/api/board")[0] == 200
+    assert "were deleted" in phone.ask("GET", "/signin?note=deleted")[2]
+    assert newcomer(origin).ask("GET", "/")[1]["Location"] == "/start"  # coming back is a fresh start
+
+
+@pytest.mark.parametrize("path,fields", [("/account/delete", {"sure": "yes"}), ("/start", {**OWN, "replace": "yes"})])
+def test_nobody_else_can_send_these_forms(site, path, fields):
+    alex, sara = signed_in(site[0], "alex"), signed_in(site[0], "sara")
+    before = site[1].store.load("google:id-alex")
+    theirs = re.search(r'name="token" value="(\w+)"', sara.ask("GET", path)[2]).group(1)
+    own = re.search(r'name="token" value="(\w+)"', alex.ask("GET", path)[2]).group(1)
+    for token, origin in ((theirs, alex.origin), ("", alex.origin), (own, "https://evil.example"), (own, "null")):
+        assert alex.ask("POST", path, urlencode({**fields, "token": token}), {"Origin": origin})[0] in (401, 403)
+    assert site[1].store.load("google:id-alex") == before
+
+
 # ----------------------------------------------------------------- the same rules
 def test_the_cap_holds_on_the_site_too(site):
     b = signed_in(site[0], "alex")
@@ -315,7 +464,7 @@ def test_problem_text_is_never_taken_from_the_address(site):
     page = Browser(site[0]).ask("GET", "/signin?" + urlencode({"problem": "<script>x", "lang": "<b>"}))[2]
     assert "<script>x" not in page and "<b>" not in page
     ar = Browser(site[0]).ask("GET", "/signin?lang=ar")[2]
-    assert 'dir="rtl"' in ar and web_app.WORDS["ar"]["demo"] in ar
+    assert 'dir="rtl"' in ar and web_app.WORDS["ar"]["private"] in ar
     assert set(web_app.WORDS["en"]) == set(web_app.WORDS["ar"])
 
 

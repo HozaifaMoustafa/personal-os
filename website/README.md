@@ -1,8 +1,8 @@
 # The website (trial)
 
 The same page and the same rules as on a computer, for people who only have a phone. Everyone signs in
-with Google and gets a workspace of their own. It is in development: not online yet, and only for
-invited people when it is.
+with Google, answers a few questions and gets a workspace of their own. They can download their notes
+or delete their account at any time. It is a trial: only invited people can sign in.
 
 This folder is separate from the rest of personal-os. `setup.py` never copies it into a workspace, and
 the tools on your computer do not need it.
@@ -28,6 +28,7 @@ notes are fictional and are forgotten when you stop it. Never put `try_locally.p
 ## How it works
 
 - `web_app.py`: sign-in pages, sessions and the API. The person always comes from the session.
+- `web_pages.py` and `site.css`: the sign-in, first-use and account pages.
 - `web_login.py`: sign in with Google. It asks for the account id and email address only.
 - `web_space.py`: opens one person's files in a temporary folder and runs the normal tools on them.
 - `web_store.py`: saves workspaces and sessions. A save is refused if another device saved first, and

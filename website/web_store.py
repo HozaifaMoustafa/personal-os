@@ -38,6 +38,12 @@ class MemoryStore:
             self._spaces[person] = (version + 1, dict(files))
             return True
 
+    def delete(self, person: str) -> None:
+        """The notes and every session of this person, on all devices."""
+        with self._lock:
+            self._spaces.pop(person, None)
+            self._sessions = {k: s for k, s in self._sessions.items() if s["person"] != person}
+
     def add_session(self, key: str, person: str, email: str, until: dt.datetime) -> None:
         with self._lock:
             self._sessions[key] = {"person": person, "email": email, "until": until}
@@ -80,6 +86,10 @@ class MongoStore:
         done = self._spaces.update_one({"_id": person, "version": version},
                                        {"$set": {"files": self._pack(files), "saved": now()}, "$inc": {"version": 1}})
         return done.matched_count == 1
+
+    def delete(self, person: str) -> None:
+        self._sessions.delete_many({"person": person})  # first, so no device can write in between
+        self._spaces.delete_one({"_id": person})
 
     def add_session(self, key: str, person: str, email: str, until: dt.datetime) -> None:
         self._sessions.insert_one({"_id": key, "person": person, "email": email, "until": until})

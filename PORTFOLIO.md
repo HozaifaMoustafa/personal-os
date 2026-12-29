@@ -20,7 +20,7 @@ updated: 2026-12-29
 
 | What | Number | How it was counted |
 |---|---|---|
-| Automated tests | 513 | `python -m pytest --collect-only -q` |
+| Automated tests | 534 | `python -m pytest --collect-only -q` |
 | Command-line tools | 15 | Python files in `tools/` whose name does not start with `_` |
 | Claude Code skills | 15 | folders in `.claude/skills/` |
 | Tracks | 6 | YAML files in `tracks/` |
@@ -73,7 +73,7 @@ When more arrives than you can decide about, how do you choose what to skip on p
 - A web page to see the week, decide on 5 items at a time, and review what was let go. It works with a keyboard and at phone size.
 - Optional phone access, off by default, with one-time pairing codes. It was tested with a simulated connection, and not yet on a real phone.
 - Notes and the web page in English and Arabic, with a right-to-left layout.
-- 513 tests that run on Linux, macOS and Windows, with Python 3.10 and 3.13.
+- 534 tests that run on Linux, macOS and Windows, with Python 3.10 and 3.13.
 
 ### My part
 

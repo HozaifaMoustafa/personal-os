@@ -5,8 +5,10 @@ The rules are the ones in tools/ (capture, triage, cap, radar). Nothing here dec
 from __future__ import annotations
 
 import datetime as dt
+import io
 import sys
 import tempfile
+import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,14 +49,31 @@ def write(folder: Path, files: dict) -> None:
 
 
 def new_demo(lang: str, today: dt.date) -> dict:
-    """Step 1 of the site: everyone starts with the fictional demo, so nobody has to use real notes."""
+    """Made-up notes, to look around without using real ones."""
     demo = ROOT / "examples" / "demo"
     raw = {**setup_mod.load_answers_file(demo / "answers.yaml"), "demo": True, "note_language": lang}
+    return new_own(raw, today, _yaml.load_file(demo / "seed.yaml"))
+
+
+def new_own(raw: dict, today: dt.date, seed: dict | None = None) -> dict:
+    """A new workspace from a person's answers, exactly as setup.py makes it."""
     answers, _ = setup_mod.normalize(raw)
     with tempfile.TemporaryDirectory(prefix="pos-") as tmp:
         folder = Path(tmp).resolve() / "ws"
-        setup_mod.generate(answers, folder, today=today, demo_seed=_yaml.load_file(demo / "seed.yaml"))
+        setup_mod.generate(answers, folder, today=today, demo_seed=seed)
         return read(folder)
+
+
+def is_demo(files: dict) -> bool:
+    return bool(_yaml.loads(files["personal-os.yaml"]).get("demo"))
+
+
+def as_zip(files: dict) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel, text in sorted(files.items()):
+            z.writestr("personal-os/" + rel, text.encode("utf-8"))
+    return out.getvalue()
 
 
 def run(store, person: str, today: dt.date, action):

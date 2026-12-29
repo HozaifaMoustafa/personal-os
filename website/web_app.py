@@ -11,7 +11,6 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import hmac
-import html
 import json
 import secrets
 import sys
@@ -19,8 +18,10 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs, urlsplit
 
+import web_pages
 import web_space
 from web_login import LoginError
+from web_pages import WORDS
 from web_store import now
 
 ui_server = web_space.ui_server
@@ -29,33 +30,6 @@ SESSION_DAYS = 30
 LOGIN_SECONDS = 600
 READS = ("/api/board", "/api/flow", "/api/fit", "/api/week")
 CHANGES = ("/api/capture", "/api/capture/preview", "/api/triage/apply", "/api/done", "/api/radar/sweep")
-
-WORDS = {
-    "en": {
-        "title": "Sign in", "lead": "Collect what arrives, decide on it, and see your week.",
-        "google": "Continue with Google", "account": "Your account", "signed": "You are signed in as",
-        "invited": "This is a trial for a few invited people.",
-        "demo": "You start with made-up notes. Please do not add private things yet: whoever runs this site can "
-                "technically read what is saved here.",
-        "no_invite": "This account is not on the invitation list. Ask the person who invited you, or use another account.",
-        "failed": "Sign-in did not finish. Please try again.", "out": "Sign out", "back": "Back to my week",
-        "other": "العربية", "other_code": "ar"},
-    "ar": {
-        "title": "تسجيل الدخول", "lead": "اجمع ما يصلك، وقرّر بشأنه، وشاهد أسبوعك.",
-        "google": "المتابعة بحساب Google", "account": "حسابك", "signed": "أنت مسجّل الدخول بحساب",
-        "invited": "هذه نسخة تجريبية لعدد قليل من المدعوين.",
-        "demo": "ستبدأ بملاحظات خيالية. من فضلك لا تضف أشياء خاصة الآن: من يدير هذا الموقع يستطيع تقنيًا قراءة ما يُحفظ هنا.",
-        "no_invite": "هذا الحساب ليس في قائمة المدعوين. اسأل من دعاك، أو استخدم حسابًا آخر.",
-        "failed": "لم يكتمل تسجيل الدخول. حاول مرة أخرى.", "out": "تسجيل الخروج", "back": "العودة إلى أسبوعي",
-        "other": "English", "other_code": "en"},
-}
-MARK = ('<svg viewBox="8 6 48 54" class="mark" aria-hidden="true"><path d="M19 53V28a14.5 14.5 0 1 1 14.5 14.5H29" '
-        'pathLength="1"/><circle cx="33.5" cy="28" r="5.2"/></svg>')
-PAGE = """<!doctype html><html lang="{lang}" dir="{dir}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{title} · personal-os</title><meta name="theme-color" content="#f4f8f7">
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css">
-</head><body><div id="app"><main class="alone">{body}</main></div></body></html>"""
 
 
 def _digest(value: str) -> str:
@@ -74,6 +48,7 @@ class Site:
         folder = web_space.ROOT / "ui"  # read once: a request can only ever name one of these files
         self.files = {"/" + p.relative_to(folder).as_posix(): (p.read_bytes(), ui_server.TYPES[p.suffix])
                       for p in folder.rglob("*") if p.is_file() and p.suffix in ui_server.TYPES}
+        self.files["/site.css"] = ((web_space.ROOT / "website" / "site.css").read_bytes(), ui_server.TYPES[".css"])
 
     # ------------------------------------------------------------- WSGI
     def __call__(self, environ, start_response):
@@ -103,6 +78,10 @@ class Site:
                 raise ApiError(403, "bad_origin", "this origin may not change data")
             if r.path == "/signout":
                 return self.sign_out(r)
+            if r.path == "/start":
+                return self.start(r)
+            if r.path == "/account/delete":
+                return self.delete(r)
             return self.change(r)
         if r.method not in ("GET", "HEAD"):
             raise ApiError(405, "invalid", "method not allowed")
@@ -121,10 +100,21 @@ class Site:
         who = self.who(r)
         if not who:
             return self.go("/signin")
-        if r.path == "/account":
-            return self.account_page(r, who)
-        if r.path not in ("/", "/index.html"):
+        if r.path not in ("/", "/index.html", "/start", "/account", "/account/download", "/account/delete"):
             raise ApiError(404, "not_found", "not found")
+        found = self.store.load(who["person"])
+        if r.path == "/start":
+            return self.start_page(r, found) if not found or web_space.is_demo(found[1]) else self.go("/")
+        if not found:
+            return self.go("/start")
+        if r.path == "/account":
+            return self.page(r, "account", web_pages.account(self.lang(r), who["email"], web_space.is_demo(found[1])))
+        if r.path == "/account/delete":
+            return self.page(r, "delete", web_pages.delete(self.lang(r), self.token(r)))
+        if r.path == "/account/download":
+            name = f"personal-os-{self.clock().date().isoformat()}.zip"
+            return 200, [("Content-Type", "application/zip"),
+                         ("Content-Disposition", f'attachment; filename="{name}"')], web_space.as_zip(found[1])
         body, kind = self.files["/index.html"]
         meta = f'<meta name="personal-os-token" content="{self.token(r)}"><meta name="personal-os-site" content="1">'
         return 200, [("Content-Type", kind)], body.replace(b"<head>", b"<head>" + meta.encode("ascii"), 1)
@@ -137,6 +127,10 @@ class Site:
 
     def token(self, r: "Request") -> str:
         return _digest("page:" + r.cookies[self.session_cookie])
+
+    def check_token(self, r: "Request", given: str) -> None:
+        if not hmac.compare_digest(given.encode("utf-8"), self.token(r).encode("ascii")):
+            raise ApiError(401, "bad_token", "reload the page")
 
     def need(self, r: "Request") -> dict:
         who = self.who(r)
@@ -163,8 +157,7 @@ class Site:
 
     def change(self, r: "Request"):
         who = self.need(r)
-        if not hmac.compare_digest(r.header(ui_server.TOKEN_HEADER).encode("utf-8"), self.token(r).encode("ascii")):
-            raise ApiError(401, "bad_token", "reload the page")
+        self.check_token(r, r.header(ui_server.TOKEN_HEADER))
         path = r.path.rstrip("/")
         if path not in CHANGES:
             raise ApiError(404, "not_found", "no such endpoint")
@@ -182,8 +175,6 @@ class Site:
         if email not in self.invited:
             return self.go("/signin?problem=no_invite", [forget])
         person = "google:" + person
-        if self.store.load(person) is None:
-            self.store.create(person, web_space.new_demo(self.lang(r), self.clock().date()))
         key = secrets.token_urlsafe(32)  # new on every sign-in; only its hash is stored
         self.store.add_session(_digest(key), person, email, self.clock() + dt.timedelta(days=SESSION_DAYS))
         return self.go("/", [forget, self.cookie(self.session_cookie, key, SESSION_DAYS * 86400)])
@@ -194,38 +185,67 @@ class Site:
             self.store.end_session(_digest(key))
         return self.go("/signin", [self.cookie(self.session_cookie, "", 0)])
 
-    # ------------------------------------------------------------- the two small pages
+    # ------------------------------------------------------------- first use, and leaving
+    def start(self, r: "Request"):
+        """Make the person's workspace. Only the made-up notes can be replaced, and only after a clear yes."""
+        who = self.who(r)
+        if not who:
+            return self.go("/signin")
+        form, lang = r.form(), self.lang(r)
+        self.check_token(r, form.get("token", ""))
+        found = self.store.load(who["person"])
+        if found and not web_space.is_demo(found[1]):
+            return self.go("/")
+        today = self.clock().date()
+        if form.get("demo") and not found:
+            self.store.create(who["person"], web_space.new_demo(lang, today))
+            return self.go("/")
+        answers = web_pages.answers(form, lang)
+        if answers is None:
+            return self.start_page(r, found, form, "missing")
+        if found and form.get("replace") != "yes":
+            return self.start_page(r, found, form, "tick")
+        files = web_space.new_own(answers, today)
+        if not found:
+            self.store.create(who["person"], files)
+        elif not self.store.save(who["person"], found[0], files):
+            raise ApiError(503, "busy", "saved from another device at the same time; try again")
+        return self.go("/")
+
+    def start_page(self, r: "Request", found, form: dict | None = None, problem: str = ""):
+        body = web_pages.start(self.lang(r), self.token(r), bool(found), form, problem)
+        return self.page(r, "start", body, 400 if problem else 200)
+
+    def delete(self, r: "Request"):
+        who = self.who(r)
+        if not who:
+            return self.go("/signin")
+        form = r.form()
+        self.check_token(r, form.get("token", ""))
+        if form.get("sure") != "yes":
+            return self.page(r, "delete", web_pages.delete(self.lang(r), self.token(r), "tick"), 400)
+        self.store.delete(who["person"])
+        return self.go("/signin?note=deleted", [self.cookie(self.session_cookie, "", 0)])
+
+    # ------------------------------------------------------------- the site's own pages (web_pages.py)
     def lang(self, r: "Request") -> str:
         for choice in (r.query.get("lang", [""])[0], r.cookies.get("lang", "")):
             if choice in WORDS:
                 return choice
         return "ar" if r.header("Accept-Language").lower().startswith("ar") else "en"
 
-    def page(self, r: "Request", title: str, body: str):
+    def page(self, r: "Request", title: str, body: str, status: int = 200):
         lang = self.lang(r)
         headers = [("Content-Type", "text/html; charset=utf-8")]
         if r.query.get("lang"):
             headers.append(self.cookie("lang", lang, 31536000))
-        text = PAGE.format(lang=lang, dir="rtl" if lang == "ar" else "ltr", title=title, body=MARK + body)
-        return 200, headers, text.encode("utf-8")
+        return status, headers, web_pages.whole(lang, WORDS[lang][title], body)
 
     def sign_in_page(self, r: "Request"):
         if self.who(r):
             return self.go("/")
-        w = WORDS[self.lang(r)]
-        problem = r.query.get("problem", [""])[0]
-        note = f'<p class="problem" role="alert">{w[problem]}</p>' if problem in ("failed", "no_invite") else ""
-        return self.page(r, w["title"], (
-            f'<h1>personal-os</h1><p>{w["lead"]}</p>{note}<a class="main-action" href="/login/google">{w["google"]}</a>'
-            f'<p class="fine">{w["invited"]} {w["demo"]}</p>'
-            f'<a class="quiet" href="/signin?lang={w["other_code"]}" lang="{w["other_code"]}">{w["other"]}</a>'))
-
-    def account_page(self, r: "Request", who: dict):
-        w = WORDS[self.lang(r)]
-        return self.page(r, w["account"], (
-            f'<h1>{w["account"]}</h1><p>{w["signed"]} <bdi>{html.escape(who["email"])}</bdi></p>'
-            f'<p class="fine">{w["demo"]}</p><a class="main-action" href="/">{w["back"]}</a>'
-            f'<form method="post" action="/signout"><button class="second-action">{w["out"]}</button></form>'))
+        note = (r.query.get("problem") or r.query.get("note") or [""])[0]
+        return self.page(r, "title", web_pages.sign_in(self.lang(r), note))
 
     # ------------------------------------------------------------- answers
     def cookie(self, name: str, value: str, seconds: int) -> tuple[str, str]:
@@ -263,15 +283,24 @@ class Request:
     def header(self, name: str) -> str:
         return self.environ.get("HTTP_" + name.upper().replace("-", "_"), "")
 
-    def json(self) -> dict:
+    def body(self) -> bytes:
         try:
             length = int(self.environ.get("CONTENT_LENGTH") or 0)
         except ValueError:
             length = -1
         if not 0 <= length <= ui_server.MAX_BODY:
             raise ApiError(413, "invalid", "request body too large")
+        return self.environ["wsgi.input"].read(length)
+
+    def form(self) -> dict:
         try:
-            body = json.loads(self.environ["wsgi.input"].read(length).decode("utf-8") or "{}")
+            return {k: v[0] for k, v in parse_qs(self.body().decode("utf-8"), max_num_fields=20).items()}
+        except ValueError:
+            raise ApiError(400, "invalid", "the form could not be read") from None
+
+    def json(self) -> dict:
+        try:
+            body = json.loads(self.body().decode("utf-8") or "{}")
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise ApiError(400, "invalid", "body must be JSON") from None
         if not isinstance(body, dict):
