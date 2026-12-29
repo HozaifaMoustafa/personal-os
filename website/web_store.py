@@ -54,7 +54,7 @@ class MemoryStore:
 
 class MongoStore:
     def __init__(self, uri: str, database: str = "personal_os"):
-        from pymongo import MongoClient  # only the real site needs it: site/requirements.txt
+        from pymongo import MongoClient  # only the real site needs it: pyproject.toml
 
         db = MongoClient(uri, tz_aware=True, serverSelectionTimeoutMS=8000, maxPoolSize=10)[database]
         self._spaces, self._sessions = db["workspaces"], db["sessions"]

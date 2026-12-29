@@ -1,4 +1,4 @@
-"""The hosted site (site/): sign-in, separate workspaces, and the same rules as on a computer.
+"""The hosted site (website/): sign-in, separate workspaces, and the same rules as on a computer.
 
 Runs on the in-memory store. Set POS_TEST_MONGODB_URI to run every test on a real MongoDB as well.
 """
@@ -17,7 +17,7 @@ import pytest
 
 from conftest import ROOT
 
-sys.path.insert(0, str(ROOT / "site"))
+sys.path.insert(0, str(ROOT / "website"))
 import try_locally  # noqa: E402
 import web_app  # noqa: E402
 import web_login  # noqa: E402
@@ -283,7 +283,7 @@ def test_other_sites_cannot_make_changes(site):
 def test_only_the_page_files_are_served_and_computer_only_parts_are_closed(site):
     b = signed_in(site[0], "alex")
     assert b.ask("GET", "/app.js")[0] == 200
-    for path in ("/../setup.py", "/%2e%2e/setup.py", "/site/wsgi.py", "/tools/triage.py", "/personal-os.yaml"):
+    for path in ("/../setup.py", "/%2e%2e/setup.py", "/website/wsgi.py", "/tools/triage.py", "/personal-os.yaml"):
         assert b.ask("GET", path)[0] == 404
     for path in ("/api/config", "/api/phone", "/api/connectors", "/api/status", "/api/let-go/../config"):
         assert b.ask("GET", path)[0] == 404
@@ -331,8 +331,8 @@ def test_logs_hold_no_notes_or_addresses(site, capfd, monkeypatch):
 
 
 def test_the_real_site_refuses_to_start_half_configured():
-    source = (ROOT / "site" / "wsgi.py").read_text(encoding="utf-8")
-    space = {"__name__": "__main__", "__file__": str(ROOT / "site" / "wsgi.py")}
+    source = (ROOT / "website" / "wsgi.py").read_text(encoding="utf-8")
+    space = {"__name__": "__main__", "__file__": str(ROOT / "website" / "wsgi.py")}
     exec(compile(source, "wsgi.py", "exec"), space)
     with pytest.raises(RuntimeError, match="MONGODB_URI"):
         space["build"]({"SITE_ORIGIN": "https://pos.example"})

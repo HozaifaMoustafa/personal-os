@@ -8,7 +8,7 @@ const app = document.getElementById("app");
 const panel = document.getElementById("panel");
 const toastBox = document.getElementById("toast");
 const token = document.querySelector('meta[name="personal-os-token"]')?.content || "";
-const hosted = Boolean(document.querySelector('meta[name="personal-os-site"]')); // signed in to the website, see site/
+const hosted = Boolean(document.querySelector('meta[name="personal-os-site"]')); // signed in to the website, see website/
 const onComputer = !hosted && ["127.0.0.1", "localhost"].includes(location.hostname);
 
 let board = null;

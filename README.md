@@ -322,7 +322,7 @@ personal-os/
 ├── .claude/skills/          # /hq /triage /weekly /capture ...
 ├── docs/                    # guides, such as capture shortcuts
 ├── examples/                # fictional demo and example answers
-├── site/                    # the website for phones: a trial in development, not online
+├── website/                 # the website for phones: a trial in development, not online
 └── tests/                   # 513 tests, run on Linux, macOS and Windows
 
 # After setup, your workspace adds:

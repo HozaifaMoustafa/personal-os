@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Try the site on this computer, with no accounts and made-up people.
 
-    python site/try_locally.py            # open http://localhost:8800
+    python website/try_locally.py            # open http://localhost:8800
 
 A small stand-in plays Google's part, so the real sign-in code runs. Notes are kept in memory and
 are gone when you stop it with Ctrl+C. Never put this file on the internet: anyone could sign in.

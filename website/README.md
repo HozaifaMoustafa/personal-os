@@ -10,7 +10,7 @@ the tools on your computer do not need it.
 ## Try it on this computer
 
 ```
-python site/try_locally.py
+python website/try_locally.py
 ```
 
 Open http://localhost:8800 and pick a made-up person. Nothing to install and no accounts needed. The
@@ -23,7 +23,7 @@ notes are fictional and are forgotten when you stop it. Never put `try_locally.p
 | Notes | Files in your folder | The same files, in a MongoDB database |
 | Who can read them | You | You, and technically whoever runs the site |
 | Network | No outbound calls | Google for sign-in, MongoDB for storage |
-| Extra packages | None | `pymongo` (see `requirements.txt`) |
+| Extra packages | None | `pymongo` (see `pyproject.toml`) |
 
 ## How it works
 
@@ -37,6 +37,6 @@ notes are fictional and are forgotten when you stop it. Never put `try_locally.p
 
 ## Tests
 
-`python -m pytest tests/test_site.py` uses a store in memory. To run the same tests on a real MongoDB as
-well, install `site/requirements.txt` and set `POS_TEST_MONGODB_URI`. Each run makes its own database
+`python -m pytest tests/test_website.py` uses a store in memory. To run the same tests on a real MongoDB as
+well, install `pymongo` and set `POS_TEST_MONGODB_URI`. Each run makes its own database
 and removes it.

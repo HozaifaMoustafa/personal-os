@@ -1,0 +1,9 @@
+# Only for the website on Vercel (see website/README.md). personal-os on a computer needs no packages.
+[project]
+name = "personal-os-website"
+version = "0"
+requires-python = ">=3.12"
+dependencies = ["pymongo>=4.10,<5"]
+
+[tool.vercel]
+entrypoint = "website.wsgi:app"
